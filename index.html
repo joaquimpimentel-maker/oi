@@ -1,0 +1,301 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Duelo de Stands</title>
+<meta name="claude:search" content="Jogo de duelo por turnos em português, inspirado em batalhas de stands. Escolha um usuário com um stand original, enfrente três rivais e use ataque, finta, guarda e golpe especial. Visual escuro em roxo, rosa e dourado, com barras de vida e energia espiritual. Parecido com jogos de pedra, papel e tesoura com estatísticas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: tela única, arena no topo com dois lutadores, comandos embaixo; seleção de stand em grade de cartas. */
+:root{
+  --ink:#120c1f; --panel:#1d1433; --line:#3a2b63; --fg:#f4eefc; --mute:#a79bc4;
+  --hot:#ff3d8b; --gold:#ffd23f; --cyan:#35e0ff; --good:#5be38a;
+  --display:"Dela Gothic One","Impact",sans-serif; --body:"Barlow Condensed","Arial Narrow",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--fg);font-family:var(--body);font-size:18px;font-weight:500;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,61,139,.045) 22px 24px)}
+.wrap{max-width:920px;margin:0 auto;display:grid;gap:18px}
+h1{font-family:var(--display);font-size:clamp(1.8rem,6vw,3rem);margin:0;line-height:1;text-wrap:balance;letter-spacing:.01em}
+h1 em{font-style:normal;color:var(--hot)}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+h2{font-family:var(--display);font-size:1.2rem;margin:0;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);padding:12px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:116px minmax(0,1fr);grid-template-areas:"pt info" "stats stats";gap:10px 12px;min-width:0;position:relative;transition:transform .12s,border-color .12s}.card .pt{grid-area:pt;background:radial-gradient(circle at 50% 35%,#3a1550,#0b0615);border:2px solid var(--c);display:block;aspect-ratio:168/176}.card .pt svg{width:100%;height:100%;display:block}.card .info{grid-area:info;display:grid;gap:4px;align-content:start}.card .stats{grid-area:stats;display:grid;gap:6px}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none}
+.card:focus-visible{box-shadow:0 0 0 3px var(--gold)}
+.card .nm{font-family:var(--display);font-size:1.15rem;color:var(--c);line-height:1.1}
+.card .us{color:var(--mute);font-size:.95rem}
+.stat{display:grid;grid-template-columns:70px 1fr 18px;gap:8px;align-items:center;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.stat i{display:block;height:6px;background:var(--line);position:relative}
+.stat i b{position:absolute;inset:0 auto 0 0;background:var(--c)}
+.stat span:last-child{color:var(--fg);font-weight:700}
+.sp{font-size:.95rem;color:var(--fg)}
+.sp b{color:var(--gold)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:.95rem;text-transform:uppercase;letter-spacing:.08em}
+.top b{color:var(--gold)}
+.arena{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:linear-gradient(180deg,#1a1030,#2a1247 70%,#3a1550);border:2px solid var(--line);padding:14px;overflow:hidden;min-height:330px}
+.side{min-width:0;display:grid;align-content:start;gap:8px;position:relative}
+.side.e{text-align:right}
+.who{font-family:var(--display);font-size:.95rem;line-height:1.1;color:var(--c)}
+.who small{display:block;font-family:var(--body);color:var(--mute);font-size:.9rem;letter-spacing:.05em}
+.bar{height:14px;background:#0b0615;border:2px solid var(--line);position:relative}
+.bar b{position:absolute;inset:0 auto 0 0;background:var(--good);transition:width .4s}
+.side.e .bar b{inset:0 0 0 auto}
+.bar b.low{background:var(--hot)}
+.hp{font-size:.85rem;color:var(--mute);display:flex;justify-content:space-between}
+.pips{display:flex;gap:5px}
+.side.e .pips{justify-content:flex-end}
+.pips span{width:14px;height:14px;transform:rotate(45deg);border:2px solid var(--cyan);transition:background .2s}
+.pips span.on{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.fig{height:190px;display:grid;place-items:end center}
+.fig svg{height:100%;width:auto;max-width:100%;overflow:visible}
+.side.e .fig svg{transform:scaleX(-1)}
+.hit svg{animation:shake .38s}
+@keyframes shake{0%,100%{translate:0}20%{translate:-9px 0}40%{translate:8px -3px}60%{translate:-6px 2px}80%{translate:4px 0}}
+.lunge-p svg{animation:lp .4s}.lunge-e svg{animation:le .4s}
+@keyframes lp{50%{translate:30px 0}}
+@keyframes le{50%{translate:-30px 0}}
+.float{position:absolute;left:50%;top:38%;font-family:var(--display);font-size:1.7rem;color:var(--gold);text-shadow:3px 3px 0 var(--hot);pointer-events:none;animation:up 1s forwards;white-space:nowrap}
+@keyframes up{from{opacity:1;transform:translate(-50%,0) rotate(-6deg) scale(.7)}30%{transform:translate(-50%,-14px) rotate(-6deg) scale(1.15)}to{opacity:0;transform:translate(-50%,-70px) rotate(-6deg) scale(1)}}
+.log{background:#0b0615;border:2px solid var(--line);padding:10px 12px;min-height:96px;display:grid;gap:3px;align-content:end;font-size:1rem}
+.log p{margin:0;color:var(--mute)}.log p:last-child{color:var(--fg)}
+.log .p{color:var(--cyan)}.log .e{color:var(--hot)}
+.cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.btn{font-family:var(--display);font-size:1rem;padding:12px 10px;background:var(--panel);color:var(--fg);border:2px solid var(--line);cursor:pointer;display:grid;gap:3px;text-align:left;min-width:0}
+.btn small{font-family:var(--body);font-weight:500;color:var(--mute);font-size:.88rem;letter-spacing:.02em;line-height:1.15}
+.btn:hover:not(:disabled){border-color:var(--gold)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sp2{background:linear-gradient(135deg,#4a1160,#8a1646);border-color:var(--hot)}
+.btn.main{background:var(--hot);border-color:var(--hot);color:#1a0612;text-align:center;justify-items:center}
+.over{background:var(--panel);border:2px solid var(--gold);padding:18px;display:grid;gap:12px;justify-items:start}
+.over p{margin:0;color:var(--mute);max-width:56ch}
+.help{color:var(--mute);font-size:.95rem;display:flex;gap:6px 16px;flex-wrap:wrap}
+.help b{color:var(--fg)}
+@media(max-width:520px){.arena{padding:10px;min-height:300px}.fig{height:150px}.who{font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Duelo de <em>Stands</em></h1>
+    <p class="sub">Escolha um dos 8 usuários de stand, derrote três rivais em sequência e não deixe sua energia espiritual secar.</p>
+  </header>
+
+  <section id="pick">
+    <div class="grid" id="stands" role="list"></div>
+    <p class="help" style="margin-top:14px"><span><b>Ataque</b> vence <b>Finta</b></span><span><b>Finta</b> vence <b>Guarda</b></span><span><b>Guarda</b> vence <b>Ataque</b> e contra-ataca</span><span><b>Especial</b> custa 3 de energia</span></p>
+  </section>
+
+  <section id="fight" hidden>
+    <div class="top"><span id="rnd"></span><span>Vitórias seguidas: <b id="streak">0</b> · Recorde: <b id="best">0</b></span></div>
+    <div class="arena" id="arena" style="margin-top:10px">
+      <div class="side p" id="sp">
+        <div class="who" id="pn"></div>
+        <div class="bar"><b id="phb"></b></div>
+        <div class="hp"><span>Vida</span><span id="pht"></span></div>
+        <div class="pips" id="ppips" aria-label="Energia espiritual"></div>
+        <div class="fig" id="pf"></div>
+      </div>
+      <div class="side e" id="se">
+        <div class="who" id="en"></div>
+        <div class="bar"><b id="ehb"></b></div>
+        <div class="hp"><span id="eht"></span><span>Vida</span></div>
+        <div class="pips" id="epips" aria-label="Energia do rival"></div>
+        <div class="fig" id="ef"></div>
+      </div>
+    </div>
+    <div class="log" id="log" aria-live="polite" style="margin-top:10px"></div>
+    <div class="cmds" id="cmds" style="margin-top:10px">
+      <button class="btn" data-m="rush">Ataque<small>Golpe direto. Vence a finta.</small></button>
+      <button class="btn" data-m="feint">Finta<small>Engana a guarda. Usa precisão.</small></button>
+      <button class="btn" data-m="guard">Guarda<small>Barra o ataque e contra-ataca.</small></button>
+      <button class="btn sp2" data-m="special" id="spBtn">Especial<small id="spName"></small></button>
+    </div>
+    <div class="over" id="over" hidden style="margin-top:10px">
+      <h2 id="ot"></h2><p id="od"></p>
+      <button class="btn main" id="next"></button>
+    </div>
+  </section>
+</div>
+
+<script>
+const STANDS=[
+ {id:"ferro",name:"Ferro Sonata",user:"Dario Vento",c:"#ff7a3d",s:{pow:5,spd:2,dur:4,pre:2,rng:1},sp:"Fortissimo",sfx:"CLANG",desc:"Golpes de metal em ritmo de marcha."},
+ {id:"neon",name:"Neon Tide",user:"Marina Cais",c:"#35e0ff",s:{pow:2,spd:4,dur:2,pre:4,rng:5},sp:"Maré Cheia",sfx:"SPLASH",desc:"Uma onda de luz líquida que alcança longe."},
+ {id:"moon",name:"Paper Moon",user:"Teo Lunari",c:"#c9a7ff",s:{pow:3,spd:3,dur:3,pre:5,rng:3},sp:"Lua Dobrada",sfx:"FWSH",desc:"Dobra o espaço como se fosse papel."},
+ {id:"velvet",name:"Velvet Static",user:"Ísis Volta",c:"#ffd23f",s:{pow:4,spd:5,dur:1,pre:3,rng:4},sp:"Faísca Veludo",sfx:"ZZZAP",desc:"Rápida, elétrica e frágil."},
+ {id:"obsidian",name:"Obsidian Choir",user:"Caio Breu",c:"#9b7bff",s:{pow:3,spd:3,dur:5,pre:3,rng:2},sp:"Coro Negro",sfx:"BRRUM",desc:"Sombras que cantam e engolem os golpes."},
+ {id:"glass",name:"Glass Marathon",user:"Lia Prisma",c:"#8ff0ff",s:{pow:3,spd:4,dur:2,pre:5,rng:3},sp:"Mil Reflexos",sfx:"CRASH",desc:"Cacos de vidro que correm sem parar."},
+ {id:"rust",name:"Rust Lullaby",user:"Bento Ferrão",c:"#c9713a",s:{pow:4,spd:1,dur:5,pre:2,rng:2},sp:"Ninar de Ferrugem",sfx:"CRUNCH",desc:"Lento, pesado e corrói tudo o que toca."},
+ {id:"garden",name:"Garden of Knives",user:"Rosa Espinho",c:"#5be38a",s:{pow:4,spd:3,dur:2,pre:4,rng:4},sp:"Jardim de Lâminas",sfx:"SHINK",desc:"Vinhas com espinhos afiados como navalhas."}
+];
+const LBL={pow:"Poder",spd:"Veloc.",dur:"Resist.",pre:"Precisão",rng:"Alcance"};
+const RANK=["","E","D","C","B","A"];
+const NAMES={rush:"Ataque",feint:"Finta",guard:"Guarda",special:"Especial"};
+const BEATS={rush:"feint",feint:"guard",guard:"rush"};
+const MAXHP=100;
+let G=null,best=0,streak=0;
+try{best=+localStorage.getItem("stand-best")||0}catch(e){}
+const $=id=>document.getElementById(id);
+$("best").textContent=best;
+
+function statRows(st){return Object.keys(LBL).map(k=>`<div class="stat"><span>${LBL[k]}</span><i><b style="width:${st.s[k]*20}%"></b></i><span>${RANK[st.s[k]]}</span></div>`).join("")}
+let UID=0;
+const FEAT={
+ ferro:(c,k)=>`<path d="M18 -2 Q36 -32 54 -2 L54 4 L18 4Z" fill="${k}" stroke="${c}" stroke-width="2"/><path d="M-8 38 L-24 16 L4 30Z M72 38 L88 16 L60 30Z" fill="${c}"/><circle cx="36" cy="54" r="11" fill="none" stroke="${k}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="36" cy="54" r="4" fill="${k}"/>`,
+ neon:(c,k)=>`<path d="M20 -8 Q6 12 16 34 M52 -8 Q66 12 56 34" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="60" rx="18" ry="7" fill="none" stroke="${k}" stroke-width="3"/><ellipse cx="36" cy="60" rx="9" ry="3.5" fill="none" stroke="${k}" stroke-width="3"/><circle cx="-18" cy="20" r="4" fill="${c}"/><circle cx="90" cy="30" r="5" fill="${c}"/><circle cx="82" cy="-10" r="3" fill="${c}"/>`,
+ moon:(c,k)=>`<path d="M36 -40 A26 26 0 1 0 36 12 A19 19 0 1 1 36 -40Z" fill="${c}" opacity=".85"/><path d="M62 46 L112 14 L100 66Z M10 46 L-40 14 L-28 66Z" fill="${c}" opacity=".5" stroke="${c}" stroke-width="2"/><path d="M62 46 L100 66 M10 46 L-28 66" stroke="${k}" stroke-width="2"/>`,
+ velvet:(c,k)=>`<path d="M28 -16 L20 -38 M44 -16 L52 -38" stroke="${c}" stroke-width="3"/><circle cx="20" cy="-40" r="4" fill="${c}"/><circle cx="52" cy="-40" r="4" fill="${c}"/><path d="M84 18 L98 18 L88 46 L102 46 L74 90 L80 58 L68 58Z" fill="#fff6c8" stroke="${c}" stroke-width="2"/><path d="M-6 40 L-18 40 L-10 62 L-22 62 L-2 94 L0 70 L8 70Z" fill="#fff6c8" stroke="${c}" stroke-width="2"/>`,
+ obsidian:(c,k)=>`<path d="M-4 38 Q-56 6 -44 84 Q-22 60 -4 74Z M68 38 Q120 6 108 84 Q86 60 68 74Z" fill="#0b0615" stroke="${c}" stroke-width="2"/><path d="M12 8 Q36 -46 60 8 Q36 -8 12 8Z" fill="#0b0615" stroke="${c}" stroke-width="2"/><circle cx="28" cy="-2" r="3.5" fill="#35e0ff"/><circle cx="44" cy="-2" r="3.5" fill="#35e0ff"/>`,
+ glass:(c,k)=>`<path d="M20 -14 L24 -40 L32 -18 L38 -48 L44 -18 L52 -38 L54 -12Z" fill="#dff6ff" stroke="${c}" stroke-width="2"/><path d="M10 40 L36 110 M62 40 L36 110 M36 18 L36 110" stroke="#dff6ff" stroke-width="2" opacity=".8"/><path d="M-14 50 L-6 36 L2 54Z M70 50 L78 36 L86 54Z" fill="#dff6ff"/>`,
+ rust:(c,k)=>`<path d="M-14 26 L14 22 L14 52 L-14 54Z M58 22 L86 26 L86 54 L58 52Z" fill="${c}" stroke="${k}" stroke-width="3"/><circle cx="-2" cy="32" r="3" fill="${k}"/><circle cx="-2" cy="46" r="3" fill="${k}"/><circle cx="74" cy="32" r="3" fill="${k}"/><circle cx="74" cy="46" r="3" fill="${k}"/><path d="M20 60 Q36 76 52 60 Q36 96 20 60Z" fill="none" stroke="${k}" stroke-width="3" stroke-dasharray="6 4"/><path d="M26 -14 L46 -14 L46 -6 L26 -6Z" fill="${k}"/>`,
+ garden:(c,k)=>`<path d="M2 110 Q-16 82 6 62 Q-10 42 8 26 M70 110 Q88 82 66 62 Q82 42 64 26" fill="none" stroke="${c}" stroke-width="4"/><path d="M-6 66 L-16 60 L-6 56Z M-2 42 L-12 36 L-2 32Z M74 66 L84 60 L74 56Z M70 42 L80 36 L70 32Z" fill="${c}"/><g fill="#ff3d8b"><circle cx="52" cy="-16" r="5"/><circle cx="60" cy="-10" r="5"/><circle cx="58" cy="-20" r="5"/></g><circle cx="57" cy="-14" r="3" fill="#ffd23f"/><path d="M100 50 L84 40 L88 62Z" fill="#dff6ff"/>`
+};
+function art(st,withUser){
+  const c=st.c,k="#120c1f",id="g"+(++UID);
+  const user=withUser?`<g transform="translate(-104 54) scale(.55)"><circle cx="16" cy="8" r="11" fill="#2a1f45" stroke="#6b58a6" stroke-width="3"/><path d="M2 100 L6 28 Q16 18 26 28 L30 100Z" fill="#2a1f45" stroke="#6b58a6" stroke-width="3"/></g>`:"";
+  return `<svg viewBox="${withUser?"-112 -54 232 176":"-48 -54 168 176"}" aria-hidden="true">
+  <defs><radialGradient id="${id}" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity=".2"/></radialGradient></defs>
+  <ellipse cx="36" cy="116" rx="70" ry="6" fill="#000" opacity=".4"/>${user}
+  <path d="M0 110 L8 40 Q10 14 36 14 Q62 14 64 40 L72 110 Z" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
+  <path d="M-4 40 L-30 78 L-16 84 L8 56 Z M68 40 L96 78 L82 84 L58 56 Z" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
+  <circle cx="36" cy="0" r="17" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
+  <path d="M24 -4 l9 3 M48 -4 l-9 3" stroke="${k}" stroke-width="3" stroke-linecap="round"/>
+  ${FEAT[st.id](c,k)}
+  </svg>`}
+
+function buildPick(){
+  $("stands").innerHTML=STANDS.map(st=>`<button class="card" role="listitem" data-id="${st.id}" style="--c:${st.c}">
+    <span class="pt">${art(st,false)}</span>
+    <span class="info"><span class="nm">${st.name}</span><span class="us">${st.user}</span><span class="us">${st.desc}</span><span class="sp">Especial: <b>${st.sp}</b></span></span>
+    <span class="stats">${statRows(st)}</span></button>`).join("");
+  $("stands").onclick=e=>{const b=e.target.closest(".card");if(b)start(STANDS.find(s=>s.id===b.dataset.id))};
+}
+function start(st){
+  G={p:st,round:1,pending:null};
+  $("pick").hidden=true;$("fight").hidden=false;
+  newFight();
+}
+function newFight(){
+  const pool=STANDS.filter(s=>s.id!==G.p.id);
+  G.e=pool[Math.floor(Math.random()*pool.length)];
+  G.php=G.php&&G.round>1?Math.min(MAXHP,G.php+35):MAXHP;
+  G.ehp=MAXHP+(G.round-1)*15;G.emax=G.ehp;
+  G.psp=G.round>1?G.psp:1;G.esp=1;G.lock=false;
+  $("over").hidden=true;$("cmds").hidden=false;
+  $("rnd").textContent=`Rodada ${G.round} de 3`;
+  $("pn").innerHTML=`${G.p.name}<small>${G.p.user}</small>`;$("pn").parentElement.style.setProperty("--c",G.p.c);
+  $("en").innerHTML=`${G.e.name}<small>${G.e.user}</small>`;$("en").parentElement.style.setProperty("--c",G.e.c);
+  $("pf").innerHTML=art(G.p,true);$("ef").innerHTML=art(G.e,true);
+  $("spName").textContent=`${G.p.sp} · 3 de energia`;
+  $("log").innerHTML=`<p>${G.e.user} surge com ${G.e.name}. Escolha seu golpe.</p>`;
+  render();
+}
+function render(){
+  const pr=G.php/MAXHP*100,er=G.ehp/G.emax*100;
+  $("phb").style.width=Math.max(0,pr)+"%";$("phb").className=pr<30?"low":"";
+  $("ehb").style.width=Math.max(0,er)+"%";$("ehb").className=er<30?"low":"";
+  $("pht").textContent=`${Math.max(0,G.php)} / ${MAXHP}`;$("eht").textContent=`${Math.max(0,G.ehp)} / ${G.emax}`;
+  $("ppips").innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<G.psp?"on":""}"></span>`).join("");
+  $("epips").innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<G.esp?"on":""}"></span>`).join("");
+  $("spBtn").disabled=G.psp<3||G.lock;
+  document.querySelectorAll("#cmds .btn:not(#spBtn)").forEach(b=>b.disabled=G.lock);
+}
+function dmg(a,kind){
+  let d=12+a.s.pow*4;
+  if(kind==="feint")d+=a.s.pre*1.5;
+  if(kind==="special")d=d*1.5+a.s.rng*3;
+  if(kind==="counter")d=8+a.s.pow*2;
+  d*=0.9+Math.random()*0.2;
+  const crit=Math.random()<a.s.spd*0.06;
+  if(crit)d*=1.5;
+  return {d,crit};
+}
+function pop(sideId,text){
+  const el=document.createElement("span");el.className="float";el.textContent=text;
+  el.style.left=sideId==="sp"?"28%":"72%";$("arena").appendChild(el);setTimeout(()=>el.remove(),1000);
+}
+function shake(sideId,lungeFrom){
+  const t=$(sideId),l=$(lungeFrom);
+  [t,l].forEach(n=>n.classList.remove("hit","lunge-p","lunge-e"));
+  void t.offsetWidth;
+  t.classList.add("hit");l.classList.add(lungeFrom==="sp"?"lunge-p":"lunge-e");
+}
+function say(html){const p=document.createElement("p");p.innerHTML=html;const L=$("log");L.appendChild(p);while(L.children.length>5)L.firstChild.remove()}
+
+function hurt(att,def,kind,who,guarded){
+  let {d,crit}=dmg(att,kind);
+  d*=1-def.s.dur*0.05;
+  if(guarded)d*=0.5;
+  d=Math.max(1,Math.round(d));
+  const sfx=kind==="special"?att.sfx+"!!":["ORA","DOMPH","WHAM","KRAK"][Math.floor(Math.random()*4)]+"!";
+  if(who==="p"){G.ehp-=d;shake("se","sp");pop("se",crit?"CRÍTICO! "+d:sfx+" "+d)}
+  else{G.php-=d;shake("sp","se");pop("sp",crit?"CRÍTICO! "+d:sfx+" "+d)}
+  return {d,crit};
+}
+function enemyMove(){
+  if(G.esp>=3&&Math.random()<0.45)return "special";
+  const m=["rush","feint","guard"];return m[Math.floor(Math.random()*3)];
+}
+function turn(pm){
+  if(G.lock||!G)return;
+  if(pm==="special"&&G.psp<3)return;
+  G.lock=true;
+  const em=enemyMove();
+  const P=G.p,E=G.e;
+  say(`<span class="p">${P.user}: ${NAMES[pm]}${pm==="special"?" — "+P.sp:""}</span> · <span class="e">${E.user}: ${NAMES[em]}${em==="special"?" — "+E.sp:""}</span>`);
+  if(pm==="special")G.psp-=3;
+  if(em==="special")G.esp-=3;
+  if(pm==="special"||em==="special"){
+    if(pm==="special"){const r=hurt(P,E,"special","p",em==="guard");say(`<span class="p">${P.sp}!</span> ${r.d} de dano${em==="guard"?" (reduzido pela guarda)":""}.`)}
+    if(em==="special"){const r=hurt(E,P,"special","e",pm==="guard");say(`<span class="e">${E.sp}!</span> ${r.d} de dano${pm==="guard"?" (reduzido pela guarda)":""}.`)}
+    if(pm==="guard"&&em!=="special"){}
+  }else if(pm===em){
+    const a=hurt(P,E,"rush","p",true),b=hurt(E,P,"rush","e",true);
+    say(`Choque de stands! Os dois recuam: ${a.d} e ${b.d} de dano.`);
+  }else if(BEATS[pm]===em){
+    if(pm==="guard"){const r=hurt(P,E,"counter","p");G.psp=Math.min(5,G.psp+1);say(`<span class="p">Contra-ataque!</span> ${r.d} de dano e +1 de energia.`)}
+    else{const r=hurt(P,E,pm,"p");say(`<span class="p">Acertou!</span> ${r.d} de dano.`)}
+  }else{
+    if(em==="guard"){const r=hurt(E,P,"counter","e");G.esp=Math.min(5,G.esp+1);say(`<span class="e">Contra-ataque inimigo!</span> ${r.d} de dano.`)}
+    else{const r=hurt(E,P,em,"e");say(`<span class="e">Você foi atingido!</span> ${r.d} de dano.`)}
+  }
+  G.psp=Math.min(5,G.psp+1);G.esp=Math.min(5,G.esp+1);
+  render();
+  setTimeout(check,650);
+}
+function check(){
+  if(G.ehp<=0&&G.php<=0){G.php=1;}
+  if(G.ehp<=0){
+    streak++;if(streak>best){best=streak;try{localStorage.setItem("stand-best",best)}catch(e){}}
+    $("streak").textContent=streak;$("best").textContent=best;
+    $("cmds").hidden=true;$("over").hidden=false;
+    if(G.round>=3){
+      $("ot").textContent="Você venceu o torneio!";
+      $("od").textContent=`${G.p.name} derrubou os três rivais. Escolha outro stand para ver como ele luta.`;
+      $("next").textContent="Escolher outro stand";$("next").onclick=toPick;
+    }else{
+      $("ot").textContent=`${G.e.name} caiu!`;
+      $("od").textContent=`Você recupera um pouco de vida antes da rodada ${G.round+1}. O próximo rival é mais resistente.`;
+      $("next").textContent="Próxima rodada";$("next").onclick=()=>{G.round++;newFight()};
+    }
+    return;
+  }
+  if(G.php<=0){
+    streak=0;$("streak").textContent=0;
+    $("cmds").hidden=true;$("over").hidden=false;
+    $("ot").textContent="Seu stand se desfez";
+    $("od").textContent=`${G.e.user} venceu na rodada ${G.round}. Tente de novo ou mude de stand.`;
+    $("next").textContent="Tentar novamente";$("next").onclick=()=>{const p=G.p;G={p,round:1};newFight()};
+    return;
+  }
+  G.lock=false;render();
+}
+function toPick(){$("fight").hidden=true;$("pick").hidden=false;G=null}
+$("cmds").onclick=e=>{const b=e.target.closest(".btn");if(b&&!b.disabled)turn(b.dataset.m)};
+buildPick();
+</script>
+
+</body></html>
