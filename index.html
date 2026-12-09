@@ -1,301 +1,1824 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Duelo de Stands</title>
-<meta name="claude:search" content="Jogo de duelo por turnos em português, inspirado em batalhas de stands. Escolha um usuário com um stand original, enfrente três rivais e use ataque, finta, guarda e golpe especial. Visual escuro em roxo, rosa e dourado, com barras de vida e energia espiritual. Parecido com jogos de pedra, papel e tesoura com estatísticas.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
-<style>
-/* Layout: tela única, arena no topo com dois lutadores, comandos embaixo; seleção de stand em grade de cartas. */
-:root{
-  --ink:#120c1f; --panel:#1d1433; --line:#3a2b63; --fg:#f4eefc; --mute:#a79bc4;
-  --hot:#ff3d8b; --gold:#ffd23f; --cyan:#35e0ff; --good:#5be38a;
-  --display:"Dela Gothic One","Impact",sans-serif; --body:"Barlow Condensed","Arial Narrow",sans-serif;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{background:var(--ink);color:var(--fg);font-family:var(--body);font-size:18px;font-weight:500;
-  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,61,139,.045) 22px 24px)}
-.wrap{max-width:920px;margin:0 auto;display:grid;gap:18px}
-h1{font-family:var(--display);font-size:clamp(1.8rem,6vw,3rem);margin:0;line-height:1;text-wrap:balance;letter-spacing:.01em}
-h1 em{font-style:normal;color:var(--hot)}
-.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
-h2{font-family:var(--display);font-size:1.2rem;margin:0;font-weight:400}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
-.card{background:var(--panel);border:2px solid var(--line);padding:12px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:116px minmax(0,1fr);grid-template-areas:"pt info" "stats stats";gap:10px 12px;min-width:0;position:relative;transition:transform .12s,border-color .12s}.card .pt{grid-area:pt;background:radial-gradient(circle at 50% 35%,#3a1550,#0b0615);border:2px solid var(--c);display:block;aspect-ratio:168/176}.card .pt svg{width:100%;height:100%;display:block}.card .info{grid-area:info;display:grid;gap:4px;align-content:start}.card .stats{grid-area:stats;display:grid;gap:6px}
-.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--c);outline:none}
-.card:focus-visible{box-shadow:0 0 0 3px var(--gold)}
-.card .nm{font-family:var(--display);font-size:1.15rem;color:var(--c);line-height:1.1}
-.card .us{color:var(--mute);font-size:.95rem}
-.stat{display:grid;grid-template-columns:70px 1fr 18px;gap:8px;align-items:center;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.stat i{display:block;height:6px;background:var(--line);position:relative}
-.stat i b{position:absolute;inset:0 auto 0 0;background:var(--c)}
-.stat span:last-child{color:var(--fg);font-weight:700}
-.sp{font-size:.95rem;color:var(--fg)}
-.sp b{color:var(--gold)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:.95rem;text-transform:uppercase;letter-spacing:.08em}
-.top b{color:var(--gold)}
-.arena{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:linear-gradient(180deg,#1a1030,#2a1247 70%,#3a1550);border:2px solid var(--line);padding:14px;overflow:hidden;min-height:330px}
-.side{min-width:0;display:grid;align-content:start;gap:8px;position:relative}
-.side.e{text-align:right}
-.who{font-family:var(--display);font-size:.95rem;line-height:1.1;color:var(--c)}
-.who small{display:block;font-family:var(--body);color:var(--mute);font-size:.9rem;letter-spacing:.05em}
-.bar{height:14px;background:#0b0615;border:2px solid var(--line);position:relative}
-.bar b{position:absolute;inset:0 auto 0 0;background:var(--good);transition:width .4s}
-.side.e .bar b{inset:0 0 0 auto}
-.bar b.low{background:var(--hot)}
-.hp{font-size:.85rem;color:var(--mute);display:flex;justify-content:space-between}
-.pips{display:flex;gap:5px}
-.side.e .pips{justify-content:flex-end}
-.pips span{width:14px;height:14px;transform:rotate(45deg);border:2px solid var(--cyan);transition:background .2s}
-.pips span.on{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
-.fig{height:190px;display:grid;place-items:end center}
-.fig svg{height:100%;width:auto;max-width:100%;overflow:visible}
-.side.e .fig svg{transform:scaleX(-1)}
-.hit svg{animation:shake .38s}
-@keyframes shake{0%,100%{translate:0}20%{translate:-9px 0}40%{translate:8px -3px}60%{translate:-6px 2px}80%{translate:4px 0}}
-.lunge-p svg{animation:lp .4s}.lunge-e svg{animation:le .4s}
-@keyframes lp{50%{translate:30px 0}}
-@keyframes le{50%{translate:-30px 0}}
-.float{position:absolute;left:50%;top:38%;font-family:var(--display);font-size:1.7rem;color:var(--gold);text-shadow:3px 3px 0 var(--hot);pointer-events:none;animation:up 1s forwards;white-space:nowrap}
-@keyframes up{from{opacity:1;transform:translate(-50%,0) rotate(-6deg) scale(.7)}30%{transform:translate(-50%,-14px) rotate(-6deg) scale(1.15)}to{opacity:0;transform:translate(-50%,-70px) rotate(-6deg) scale(1)}}
-.log{background:#0b0615;border:2px solid var(--line);padding:10px 12px;min-height:96px;display:grid;gap:3px;align-content:end;font-size:1rem}
-.log p{margin:0;color:var(--mute)}.log p:last-child{color:var(--fg)}
-.log .p{color:var(--cyan)}.log .e{color:var(--hot)}
-.cmds{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.btn{font-family:var(--display);font-size:1rem;padding:12px 10px;background:var(--panel);color:var(--fg);border:2px solid var(--line);cursor:pointer;display:grid;gap:3px;text-align:left;min-width:0}
-.btn small{font-family:var(--body);font-weight:500;color:var(--mute);font-size:.88rem;letter-spacing:.02em;line-height:1.15}
-.btn:hover:not(:disabled){border-color:var(--gold)}
-.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.sp2{background:linear-gradient(135deg,#4a1160,#8a1646);border-color:var(--hot)}
-.btn.main{background:var(--hot);border-color:var(--hot);color:#1a0612;text-align:center;justify-items:center}
-.over{background:var(--panel);border:2px solid var(--gold);padding:18px;display:grid;gap:12px;justify-items:start}
-.over p{margin:0;color:var(--mute);max-width:56ch}
-.help{color:var(--mute);font-size:.95rem;display:flex;gap:6px 16px;flex-wrap:wrap}
-.help b{color:var(--fg)}
-@media(max-width:520px){.arena{padding:10px;min-height:300px}.fig{height:150px}.who{font-size:.85rem}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-
-<div class="wrap">
-  <header>
-    <h1>Duelo de <em>Stands</em></h1>
-    <p class="sub">Escolha um dos 8 usuários de stand, derrote três rivais em sequência e não deixe sua energia espiritual secar.</p>
-  </header>
-
-  <section id="pick">
-    <div class="grid" id="stands" role="list"></div>
-    <p class="help" style="margin-top:14px"><span><b>Ataque</b> vence <b>Finta</b></span><span><b>Finta</b> vence <b>Guarda</b></span><span><b>Guarda</b> vence <b>Ataque</b> e contra-ataca</span><span><b>Especial</b> custa 3 de energia</span></p>
-  </section>
-
-  <section id="fight" hidden>
-    <div class="top"><span id="rnd"></span><span>Vitórias seguidas: <b id="streak">0</b> · Recorde: <b id="best">0</b></span></div>
-    <div class="arena" id="arena" style="margin-top:10px">
-      <div class="side p" id="sp">
-        <div class="who" id="pn"></div>
-        <div class="bar"><b id="phb"></b></div>
-        <div class="hp"><span>Vida</span><span id="pht"></span></div>
-        <div class="pips" id="ppips" aria-label="Energia espiritual"></div>
-        <div class="fig" id="pf"></div>
-      </div>
-      <div class="side e" id="se">
-        <div class="who" id="en"></div>
-        <div class="bar"><b id="ehb"></b></div>
-        <div class="hp"><span id="eht"></span><span>Vida</span></div>
-        <div class="pips" id="epips" aria-label="Energia do rival"></div>
-        <div class="fig" id="ef"></div>
-      </div>
-    </div>
-    <div class="log" id="log" aria-live="polite" style="margin-top:10px"></div>
-    <div class="cmds" id="cmds" style="margin-top:10px">
-      <button class="btn" data-m="rush">Ataque<small>Golpe direto. Vence a finta.</small></button>
-      <button class="btn" data-m="feint">Finta<small>Engana a guarda. Usa precisão.</small></button>
-      <button class="btn" data-m="guard">Guarda<small>Barra o ataque e contra-ataca.</small></button>
-      <button class="btn sp2" data-m="special" id="spBtn">Especial<small id="spName"></small></button>
-    </div>
-    <div class="over" id="over" hidden style="margin-top:10px">
-      <h2 id="ot"></h2><p id="od"></p>
-      <button class="btn main" id="next"></button>
-    </div>
-  </section>
-</div>
-
-<script>
-const STANDS=[
- {id:"ferro",name:"Ferro Sonata",user:"Dario Vento",c:"#ff7a3d",s:{pow:5,spd:2,dur:4,pre:2,rng:1},sp:"Fortissimo",sfx:"CLANG",desc:"Golpes de metal em ritmo de marcha."},
- {id:"neon",name:"Neon Tide",user:"Marina Cais",c:"#35e0ff",s:{pow:2,spd:4,dur:2,pre:4,rng:5},sp:"Maré Cheia",sfx:"SPLASH",desc:"Uma onda de luz líquida que alcança longe."},
- {id:"moon",name:"Paper Moon",user:"Teo Lunari",c:"#c9a7ff",s:{pow:3,spd:3,dur:3,pre:5,rng:3},sp:"Lua Dobrada",sfx:"FWSH",desc:"Dobra o espaço como se fosse papel."},
- {id:"velvet",name:"Velvet Static",user:"Ísis Volta",c:"#ffd23f",s:{pow:4,spd:5,dur:1,pre:3,rng:4},sp:"Faísca Veludo",sfx:"ZZZAP",desc:"Rápida, elétrica e frágil."},
- {id:"obsidian",name:"Obsidian Choir",user:"Caio Breu",c:"#9b7bff",s:{pow:3,spd:3,dur:5,pre:3,rng:2},sp:"Coro Negro",sfx:"BRRUM",desc:"Sombras que cantam e engolem os golpes."},
- {id:"glass",name:"Glass Marathon",user:"Lia Prisma",c:"#8ff0ff",s:{pow:3,spd:4,dur:2,pre:5,rng:3},sp:"Mil Reflexos",sfx:"CRASH",desc:"Cacos de vidro que correm sem parar."},
- {id:"rust",name:"Rust Lullaby",user:"Bento Ferrão",c:"#c9713a",s:{pow:4,spd:1,dur:5,pre:2,rng:2},sp:"Ninar de Ferrugem",sfx:"CRUNCH",desc:"Lento, pesado e corrói tudo o que toca."},
- {id:"garden",name:"Garden of Knives",user:"Rosa Espinho",c:"#5be38a",s:{pow:4,spd:3,dur:2,pre:4,rng:4},sp:"Jardim de Lâminas",sfx:"SHINK",desc:"Vinhas com espinhos afiados como navalhas."}
-];
-const LBL={pow:"Poder",spd:"Veloc.",dur:"Resist.",pre:"Precisão",rng:"Alcance"};
-const RANK=["","E","D","C","B","A"];
-const NAMES={rush:"Ataque",feint:"Finta",guard:"Guarda",special:"Especial"};
-const BEATS={rush:"feint",feint:"guard",guard:"rush"};
-const MAXHP=100;
-let G=null,best=0,streak=0;
-try{best=+localStorage.getItem("stand-best")||0}catch(e){}
-const $=id=>document.getElementById(id);
-$("best").textContent=best;
-
-function statRows(st){return Object.keys(LBL).map(k=>`<div class="stat"><span>${LBL[k]}</span><i><b style="width:${st.s[k]*20}%"></b></i><span>${RANK[st.s[k]]}</span></div>`).join("")}
-let UID=0;
-const FEAT={
- ferro:(c,k)=>`<path d="M18 -2 Q36 -32 54 -2 L54 4 L18 4Z" fill="${k}" stroke="${c}" stroke-width="2"/><path d="M-8 38 L-24 16 L4 30Z M72 38 L88 16 L60 30Z" fill="${c}"/><circle cx="36" cy="54" r="11" fill="none" stroke="${k}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="36" cy="54" r="4" fill="${k}"/>`,
- neon:(c,k)=>`<path d="M20 -8 Q6 12 16 34 M52 -8 Q66 12 56 34" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="60" rx="18" ry="7" fill="none" stroke="${k}" stroke-width="3"/><ellipse cx="36" cy="60" rx="9" ry="3.5" fill="none" stroke="${k}" stroke-width="3"/><circle cx="-18" cy="20" r="4" fill="${c}"/><circle cx="90" cy="30" r="5" fill="${c}"/><circle cx="82" cy="-10" r="3" fill="${c}"/>`,
- moon:(c,k)=>`<path d="M36 -40 A26 26 0 1 0 36 12 A19 19 0 1 1 36 -40Z" fill="${c}" opacity=".85"/><path d="M62 46 L112 14 L100 66Z M10 46 L-40 14 L-28 66Z" fill="${c}" opacity=".5" stroke="${c}" stroke-width="2"/><path d="M62 46 L100 66 M10 46 L-28 66" stroke="${k}" stroke-width="2"/>`,
- velvet:(c,k)=>`<path d="M28 -16 L20 -38 M44 -16 L52 -38" stroke="${c}" stroke-width="3"/><circle cx="20" cy="-40" r="4" fill="${c}"/><circle cx="52" cy="-40" r="4" fill="${c}"/><path d="M84 18 L98 18 L88 46 L102 46 L74 90 L80 58 L68 58Z" fill="#fff6c8" stroke="${c}" stroke-width="2"/><path d="M-6 40 L-18 40 L-10 62 L-22 62 L-2 94 L0 70 L8 70Z" fill="#fff6c8" stroke="${c}" stroke-width="2"/>`,
- obsidian:(c,k)=>`<path d="M-4 38 Q-56 6 -44 84 Q-22 60 -4 74Z M68 38 Q120 6 108 84 Q86 60 68 74Z" fill="#0b0615" stroke="${c}" stroke-width="2"/><path d="M12 8 Q36 -46 60 8 Q36 -8 12 8Z" fill="#0b0615" stroke="${c}" stroke-width="2"/><circle cx="28" cy="-2" r="3.5" fill="#35e0ff"/><circle cx="44" cy="-2" r="3.5" fill="#35e0ff"/>`,
- glass:(c,k)=>`<path d="M20 -14 L24 -40 L32 -18 L38 -48 L44 -18 L52 -38 L54 -12Z" fill="#dff6ff" stroke="${c}" stroke-width="2"/><path d="M10 40 L36 110 M62 40 L36 110 M36 18 L36 110" stroke="#dff6ff" stroke-width="2" opacity=".8"/><path d="M-14 50 L-6 36 L2 54Z M70 50 L78 36 L86 54Z" fill="#dff6ff"/>`,
- rust:(c,k)=>`<path d="M-14 26 L14 22 L14 52 L-14 54Z M58 22 L86 26 L86 54 L58 52Z" fill="${c}" stroke="${k}" stroke-width="3"/><circle cx="-2" cy="32" r="3" fill="${k}"/><circle cx="-2" cy="46" r="3" fill="${k}"/><circle cx="74" cy="32" r="3" fill="${k}"/><circle cx="74" cy="46" r="3" fill="${k}"/><path d="M20 60 Q36 76 52 60 Q36 96 20 60Z" fill="none" stroke="${k}" stroke-width="3" stroke-dasharray="6 4"/><path d="M26 -14 L46 -14 L46 -6 L26 -6Z" fill="${k}"/>`,
- garden:(c,k)=>`<path d="M2 110 Q-16 82 6 62 Q-10 42 8 26 M70 110 Q88 82 66 62 Q82 42 64 26" fill="none" stroke="${c}" stroke-width="4"/><path d="M-6 66 L-16 60 L-6 56Z M-2 42 L-12 36 L-2 32Z M74 66 L84 60 L74 56Z M70 42 L80 36 L70 32Z" fill="${c}"/><g fill="#ff3d8b"><circle cx="52" cy="-16" r="5"/><circle cx="60" cy="-10" r="5"/><circle cx="58" cy="-20" r="5"/></g><circle cx="57" cy="-14" r="3" fill="#ffd23f"/><path d="M100 50 L84 40 L88 62Z" fill="#dff6ff"/>`
-};
-function art(st,withUser){
-  const c=st.c,k="#120c1f",id="g"+(++UID);
-  const user=withUser?`<g transform="translate(-104 54) scale(.55)"><circle cx="16" cy="8" r="11" fill="#2a1f45" stroke="#6b58a6" stroke-width="3"/><path d="M2 100 L6 28 Q16 18 26 28 L30 100Z" fill="#2a1f45" stroke="#6b58a6" stroke-width="3"/></g>`:"";
-  return `<svg viewBox="${withUser?"-112 -54 232 176":"-48 -54 168 176"}" aria-hidden="true">
-  <defs><radialGradient id="${id}" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity=".2"/></radialGradient></defs>
-  <ellipse cx="36" cy="116" rx="70" ry="6" fill="#000" opacity=".4"/>${user}
-  <path d="M0 110 L8 40 Q10 14 36 14 Q62 14 64 40 L72 110 Z" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
-  <path d="M-4 40 L-30 78 L-16 84 L8 56 Z M68 40 L96 78 L82 84 L58 56 Z" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
-  <circle cx="36" cy="0" r="17" fill="url(#${id})" stroke="${c}" stroke-width="2"/>
-  <path d="M24 -4 l9 3 M48 -4 l-9 3" stroke="${k}" stroke-width="3" stroke-linecap="round"/>
-  ${FEAT[st.id](c,k)}
-  </svg>`}
-
-function buildPick(){
-  $("stands").innerHTML=STANDS.map(st=>`<button class="card" role="listitem" data-id="${st.id}" style="--c:${st.c}">
-    <span class="pt">${art(st,false)}</span>
-    <span class="info"><span class="nm">${st.name}</span><span class="us">${st.user}</span><span class="us">${st.desc}</span><span class="sp">Especial: <b>${st.sp}</b></span></span>
-    <span class="stats">${statRows(st)}</span></button>`).join("");
-  $("stands").onclick=e=>{const b=e.target.closest(".card");if(b)start(STANDS.find(s=>s.id===b.dataset.id))};
-}
-function start(st){
-  G={p:st,round:1,pending:null};
-  $("pick").hidden=true;$("fight").hidden=false;
-  newFight();
-}
-function newFight(){
-  const pool=STANDS.filter(s=>s.id!==G.p.id);
-  G.e=pool[Math.floor(Math.random()*pool.length)];
-  G.php=G.php&&G.round>1?Math.min(MAXHP,G.php+35):MAXHP;
-  G.ehp=MAXHP+(G.round-1)*15;G.emax=G.ehp;
-  G.psp=G.round>1?G.psp:1;G.esp=1;G.lock=false;
-  $("over").hidden=true;$("cmds").hidden=false;
-  $("rnd").textContent=`Rodada ${G.round} de 3`;
-  $("pn").innerHTML=`${G.p.name}<small>${G.p.user}</small>`;$("pn").parentElement.style.setProperty("--c",G.p.c);
-  $("en").innerHTML=`${G.e.name}<small>${G.e.user}</small>`;$("en").parentElement.style.setProperty("--c",G.e.c);
-  $("pf").innerHTML=art(G.p,true);$("ef").innerHTML=art(G.e,true);
-  $("spName").textContent=`${G.p.sp} · 3 de energia`;
-  $("log").innerHTML=`<p>${G.e.user} surge com ${G.e.name}. Escolha seu golpe.</p>`;
-  render();
-}
-function render(){
-  const pr=G.php/MAXHP*100,er=G.ehp/G.emax*100;
-  $("phb").style.width=Math.max(0,pr)+"%";$("phb").className=pr<30?"low":"";
-  $("ehb").style.width=Math.max(0,er)+"%";$("ehb").className=er<30?"low":"";
-  $("pht").textContent=`${Math.max(0,G.php)} / ${MAXHP}`;$("eht").textContent=`${Math.max(0,G.ehp)} / ${G.emax}`;
-  $("ppips").innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<G.psp?"on":""}"></span>`).join("");
-  $("epips").innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<G.esp?"on":""}"></span>`).join("");
-  $("spBtn").disabled=G.psp<3||G.lock;
-  document.querySelectorAll("#cmds .btn:not(#spBtn)").forEach(b=>b.disabled=G.lock);
-}
-function dmg(a,kind){
-  let d=12+a.s.pow*4;
-  if(kind==="feint")d+=a.s.pre*1.5;
-  if(kind==="special")d=d*1.5+a.s.rng*3;
-  if(kind==="counter")d=8+a.s.pow*2;
-  d*=0.9+Math.random()*0.2;
-  const crit=Math.random()<a.s.spd*0.06;
-  if(crit)d*=1.5;
-  return {d,crit};
-}
-function pop(sideId,text){
-  const el=document.createElement("span");el.className="float";el.textContent=text;
-  el.style.left=sideId==="sp"?"28%":"72%";$("arena").appendChild(el);setTimeout(()=>el.remove(),1000);
-}
-function shake(sideId,lungeFrom){
-  const t=$(sideId),l=$(lungeFrom);
-  [t,l].forEach(n=>n.classList.remove("hit","lunge-p","lunge-e"));
-  void t.offsetWidth;
-  t.classList.add("hit");l.classList.add(lungeFrom==="sp"?"lunge-p":"lunge-e");
-}
-function say(html){const p=document.createElement("p");p.innerHTML=html;const L=$("log");L.appendChild(p);while(L.children.length>5)L.firstChild.remove()}
-
-function hurt(att,def,kind,who,guarded){
-  let {d,crit}=dmg(att,kind);
-  d*=1-def.s.dur*0.05;
-  if(guarded)d*=0.5;
-  d=Math.max(1,Math.round(d));
-  const sfx=kind==="special"?att.sfx+"!!":["ORA","DOMPH","WHAM","KRAK"][Math.floor(Math.random()*4)]+"!";
-  if(who==="p"){G.ehp-=d;shake("se","sp");pop("se",crit?"CRÍTICO! "+d:sfx+" "+d)}
-  else{G.php-=d;shake("sp","se");pop("sp",crit?"CRÍTICO! "+d:sfx+" "+d)}
-  return {d,crit};
-}
-function enemyMove(){
-  if(G.esp>=3&&Math.random()<0.45)return "special";
-  const m=["rush","feint","guard"];return m[Math.floor(Math.random()*3)];
-}
-function turn(pm){
-  if(G.lock||!G)return;
-  if(pm==="special"&&G.psp<3)return;
-  G.lock=true;
-  const em=enemyMove();
-  const P=G.p,E=G.e;
-  say(`<span class="p">${P.user}: ${NAMES[pm]}${pm==="special"?" — "+P.sp:""}</span> · <span class="e">${E.user}: ${NAMES[em]}${em==="special"?" — "+E.sp:""}</span>`);
-  if(pm==="special")G.psp-=3;
-  if(em==="special")G.esp-=3;
-  if(pm==="special"||em==="special"){
-    if(pm==="special"){const r=hurt(P,E,"special","p",em==="guard");say(`<span class="p">${P.sp}!</span> ${r.d} de dano${em==="guard"?" (reduzido pela guarda)":""}.`)}
-    if(em==="special"){const r=hurt(E,P,"special","e",pm==="guard");say(`<span class="e">${E.sp}!</span> ${r.d} de dano${pm==="guard"?" (reduzido pela guarda)":""}.`)}
-    if(pm==="guard"&&em!=="special"){}
-  }else if(pm===em){
-    const a=hurt(P,E,"rush","p",true),b=hurt(E,P,"rush","e",true);
-    say(`Choque de stands! Os dois recuam: ${a.d} e ${b.d} de dano.`);
-  }else if(BEATS[pm]===em){
-    if(pm==="guard"){const r=hurt(P,E,"counter","p");G.psp=Math.min(5,G.psp+1);say(`<span class="p">Contra-ataque!</span> ${r.d} de dano e +1 de energia.`)}
-    else{const r=hurt(P,E,pm,"p");say(`<span class="p">Acertou!</span> ${r.d} de dano.`)}
-  }else{
-    if(em==="guard"){const r=hurt(E,P,"counter","e");G.esp=Math.min(5,G.esp+1);say(`<span class="e">Contra-ataque inimigo!</span> ${r.d} de dano.`)}
-    else{const r=hurt(E,P,em,"e");say(`<span class="e">Você foi atingido!</span> ${r.d} de dano.`)}
-  }
-  G.psp=Math.min(5,G.psp+1);G.esp=Math.min(5,G.esp+1);
-  render();
-  setTimeout(check,650);
-}
-function check(){
-  if(G.ehp<=0&&G.php<=0){G.php=1;}
-  if(G.ehp<=0){
-    streak++;if(streak>best){best=streak;try{localStorage.setItem("stand-best",best)}catch(e){}}
-    $("streak").textContent=streak;$("best").textContent=best;
-    $("cmds").hidden=true;$("over").hidden=false;
-    if(G.round>=3){
-      $("ot").textContent="Você venceu o torneio!";
-      $("od").textContent=`${G.p.name} derrubou os três rivais. Escolha outro stand para ver como ele luta.`;
-      $("next").textContent="Escolher outro stand";$("next").onclick=toPick;
-    }else{
-      $("ot").textContent=`${G.e.name} caiu!`;
-      $("od").textContent=`Você recupera um pouco de vida antes da rodada ${G.round+1}. O próximo rival é mais resistente.`;
-      $("next").textContent="Próxima rodada";$("next").onclick=()=>{G.round++;newFight()};
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Meu Terrário: Família de Geckos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     }
-    return;
-  }
-  if(G.php<=0){
-    streak=0;$("streak").textContent=0;
-    $("cmds").hidden=true;$("over").hidden=false;
-    $("ot").textContent="Seu stand se desfez";
-    $("od").textContent=`${G.e.user} venceu na rodada ${G.round}. Tente de novo ou mude de stand.`;
-    $("next").textContent="Tentar novamente";$("next").onclick=()=>{const p=G.p;G={p,round:1};newFight()};
-    return;
-  }
-  G.lock=false;render();
-}
-function toPick(){$("fight").hidden=true;$("pick").hidden=false;G=null}
-$("cmds").onclick=e=>{const b=e.target.closest(".btn");if(b&&!b.disabled)turn(b.dataset.m)};
-buildPick();
-</script>
 
-</body></html>
+    body {
+      background: #18231c;
+      color: #f4f7f2;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #top-bar {
+      background: #223127;
+      border-bottom: 2px solid #354c3d;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .pet-selector {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-nav-pet {
+      background: #2c4033;
+      border: 1px solid #456350;
+      color: #f4f7f2;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-nav-pet:hover {
+      background: #364e3e;
+    }
+
+    .pet-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #2c4033;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #456350;
+      cursor: pointer;
+    }
+
+    .pet-badge:hover {
+      background: #364e3e;
+    }
+
+    #pet-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffd166;
+    }
+
+    .stats-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      background: #19241d;
+      border: 1px solid #374f40;
+      border-radius: 14px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .bar-bg {
+      width: 54px;
+      height: 8px;
+      background: #0f1712;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 80%;
+      border-radius: 4px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .actions-top {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-top {
+      background: #34523f;
+      color: #fff;
+      border: 1px solid #527d61;
+      border-radius: 12px;
+      padding: 5px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-top:hover {
+      background: #41664f;
+    }
+
+    .btn-breed {
+      background: #5c3348;
+      border-color: #9e567b;
+    }
+
+    .btn-breed:hover {
+      background: #73405a;
+    }
+
+    #coins-display {
+      background: #3b3117;
+      border: 1px solid #d4a338;
+      color: #ffd166;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    #terrarium-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #1a281f;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #hint-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 30, 24, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      color: #d8e8dc;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    #tray {
+      background: #223127;
+      border-top: 2px solid #354c3d;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      z-index: 10;
+      touch-action: none;
+    }
+
+    .tool-slot {
+      min-width: 72px;
+      height: 72px;
+      background: #2b3e32;
+      border: 2px solid #44624f;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .tool-slot:hover {
+      background: #354d3e;
+      border-color: #74a887;
+    }
+
+    .tool-icon {
+      font-size: 1.75rem;
+      line-height: 1;
+      margin-bottom: 4px;
+      pointer-events: none;
+    }
+
+    .tool-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #d7e6dc;
+      pointer-events: none;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #233329;
+      border: 2px solid #496b55;
+      border-radius: 20px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.2rem;
+      color: #ffd166;
+    }
+
+    .close-btn {
+      background: #3a4f41;
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .shop-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .shop-tab {
+      flex: 1;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid #456350;
+      background: #19241d;
+      color: #c6dacd;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .shop-tab.active {
+      background: #3d5c48;
+      color: #ffd166;
+      border-color: #ffd166;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .shop-card {
+      background: #1b2820;
+      border: 1px solid #3c5746;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shop-card .icon {
+      font-size: 2rem;
+    }
+
+    .shop-card button {
+      background: #487558;
+      border: none;
+      color: #fff;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: auto;
+    }
+
+    .shop-card button:disabled {
+      background: #2b3830;
+      color: #798f81;
+      cursor: not-allowed;
+    }
+
+    .shop-card button.equipped {
+      background: #d4a338;
+      color: #1c1607;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: #c6dacd;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #4c6e58;
+      background: #16211a;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .morph-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .morph-btn {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 2px solid #405c4a;
+      background: #19251e;
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .morph-btn.active {
+      border-color: #ffd166;
+      background: #2d4235;
+    }
+
+    .breed-status {
+      background: #16211a;
+      border: 1px solid #3c5746;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.85rem;
+      color: #d8e8dc;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="top-bar">
+    <div class="pet-selector">
+      <button class="btn-nav-pet" id="btn-prev-gecko" title="Gecko Anterior">◀</button>
+      <div class="pet-badge" id="open-profile" title="Personalizar Gecko Selecionado">
+        <span>🦎</span>
+        <span id="pet-name">Pipoca</span>
+        <span id="pet-counter" style="font-size:0.75rem; color:#9fc4ac;">(1/1)</span>
+        <span style="font-size:0.75rem; opacity:0.8;">✏️</span>
+      </div>
+      <button class="btn-nav-pet" id="btn-next-gecko" title="Próximo Gecko">▶</button>
+    </div>
+
+    <div class="stats-group">
+      <div class="stat-pill" title="Fome do Gecko Selecionado">
+        <span>🦗</span>
+        <div class="bar-bg"><div class="bar-fill" id="bar-hunger"></div></div>
+      </div>
+      <div class="stat-pill" title="Hidratação do Gecko Selecionado">
+        <span>💧</span>
+        <div class="bar-bg"><div class="bar-fill" id="bar-thirst"></div></div>
+      </div>
+      <div class="stat-pill" title="Carinho / Felicidade">
+        <span>❤️</span>
+        <div class="bar-bg"><div class="bar-fill" id="bar-happy"></div></div>
+      </div>
+      <div class="stat-pill" title="Limpeza do Terrário">
+        <span>✨</span>
+        <div class="bar-bg"><div class="bar-fill" id="bar-clean"></div></div>
+      </div>
+    </div>
+
+    <div class="actions-top">
+      <div id="coins-display">🪙 <span id="coins-val">80</span></div>
+      <button class="btn-top btn-breed" id="btn-breed">💕 Reproduzir</button>
+      <button class="btn-top" id="btn-lamp">☀️ Dia</button>
+      <button class="btn-top" id="btn-shop">🛍️ Loja</button>
+    </div>
+  </div>
+
+  <div id="terrarium-wrapper">
+    <div id="hint-banner">Use "💕 Reproduzir" para escolher o Pai e a Mãe e gerar um ovinho!</div>
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <div id="tray">
+    <div class="tool-slot" data-tool="cricket">
+      <div class="tool-icon">🦗</div>
+      <div class="tool-label">Grilo</div>
+    </div>
+    <div class="tool-slot" data-tool="mealworm">
+      <div class="tool-icon">🐛</div>
+      <div class="tool-label">Tenébrio</div>
+    </div>
+    <div class="tool-slot" data-tool="calcium">
+      <div class="tool-icon">🦴</div>
+      <div class="tool-label">Cálcio</div>
+    </div>
+    <div class="tool-slot" data-tool="water">
+      <div class="tool-icon">💧</div>
+      <div class="tool-label">Água</div>
+    </div>
+    <div class="tool-slot" data-tool="mister">
+      <div class="tool-icon">💦</div>
+      <div class="tool-label">Borrifar</div>
+    </div>
+    <div class="tool-slot" data-tool="brush">
+      <div class="tool-icon">🪥</div>
+      <div class="tool-label">Carinho</div>
+    </div>
+    <div class="tool-slot" data-tool="scoop">
+      <div class="tool-icon">🧹</div>
+      <div class="tool-label">Limpar</div>
+    </div>
+  </div>
+
+  <!-- Modal Lojinha -->
+  <div class="modal-backdrop" id="modal-shop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🛍️ Lojinha do Terrário</h2>
+        <button class="close-btn" data-close="modal-shop">✕</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab active" data-tab="geckos">🦎 Comprar Geckos</button>
+        <button class="shop-tab" data-tab="items">🌿 Terrário & Itens</button>
+      </div>
+      <div class="shop-grid" id="shop-items"></div>
+    </div>
+  </div>
+
+  <!-- Modal Reprodução -->
+  <div class="modal-backdrop" id="modal-breed">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>💕 Reprodução de Geckos</h2>
+        <button class="close-btn" data-close="modal-breed">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Escolha o Pai ♂️</label>
+        <select id="select-father"></select>
+      </div>
+      <div class="form-group">
+        <label>Escolha a Mãe ♀️</label>
+        <select id="select-mother"></select>
+      </div>
+      <div class="breed-status" id="breed-feedback">
+        Selecione dois geckos adultos diferentes para cruzar.
+      </div>
+      <button class="btn-top btn-breed" style="width:100%; justify-content:center; padding:11px; font-size:0.95rem;" id="confirm-breed">
+        🥚 Cruzar Geckos
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Perfil -->
+  <div class="modal-backdrop" id="modal-profile">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🦎 Editar Gecko</h2>
+        <button class="close-btn" data-close="modal-profile">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Nome do Gecko</label>
+        <input type="text" id="input-name" maxlength="16" value="Pipoca" />
+      </div>
+      <div class="form-group">
+        <label>Padrão de Cores (Morph)</label>
+        <div class="morph-options">
+          <button class="morph-btn active" data-morph="leopard">🟡 Leopardo</button>
+          <button class="morph-btn" data-morph="tangerine">🟠 Tangerina</button>
+          <button class="morph-btn" data-morph="tropical">🟢 Tropical</button>
+          <button class="morph-btn" data-morph="snow">⚪ Albino Snow</button>
+        </div>
+      </div>
+      <button class="btn-top" style="width:100%; justify-content:center; padding:10px;" id="save-profile">Salvar</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('terrarium-wrapper');
+
+    const MAX_SCOOP_CAPACITY = 5;
+    const BABY_NAMES = ['Pitoco', 'Nugget', 'Amendoim', 'Biscoito', 'Paçoca', 'Tico', 'Lulu', 'Zeca', 'Mochi', 'Pingo', 'Cacau', 'Fubá'];
+
+    const MORPHS = {
+      leopard:   { label: 'Leopardo',    body: '#f4c44e', belly: '#fff6d6', spots: '#3d2b1f', tail: '#e8b43c' },
+      tangerine: { label: 'Tangerina',   body: '#f57c2c', belly: '#ffe8d6', spots: '#59230b', tail: '#e36414' },
+      tropical:  { label: 'Tropical',    body: '#69b85c', belly: '#e3f7df', spots: '#1f4d24', tail: '#529c46' },
+      snow:      { label: 'Albino Snow', body: '#f3eff7', belly: '#ffffff', spots: '#b3a3c4', tail: '#e3dced' }
+    };
+
+    const GECKO_CATALOG = [
+      { morph: 'leopard',   title: 'Gecko Leopardo',  defaultName: 'Bolinha', icon: '🟡🦎', price: 60 },
+      { morph: 'tangerine', title: 'Gecko Tangerina', defaultName: 'Cenoura', icon: '🟠🦎', price: 85 },
+      { morph: 'tropical',  title: 'Gecko Tropical',  defaultName: 'Kiwi',    icon: '🟢🦎', price: 110 },
+      { morph: 'snow',      title: 'Albino Snow',     defaultName: 'Floco',   icon: '⚪🦎', price: 150 }
+    ];
+
+    const SHOP_CATALOG = [
+      { id: 'expansion', name: 'Terrário XL (+6 vagas)', icon: '🏡', price: 90, isUpgrade: true },
+      { id: 'hammock',   name: 'Rede de Folha',          icon: '🍃', price: 30 },
+      { id: 'cactus',    name: 'Cacto Florido',          icon: '🌵', price: 40 },
+      { id: 'crystal',   name: 'Pedra Brilhante',        icon: '💎', price: 55 },
+      { id: 'hat',       name: 'Chapeuzinho',            icon: '🎩', price: 70 }
+    ];
+
+    function makeGecko(name, morph, x = 0, scale = 0.92) {
+      return {
+        name,
+        morph,
+        hunger: 80,
+        thirst: 80,
+        happy: 85,
+        x,
+        y: 0,
+        targetX: x,
+        wanderTimer: 1.5 + Math.random() * 3,
+        facing: Math.random() > 0.5 ? 1 : -1,
+        mouthOpen: 0,
+        tongueOut: 0,
+        tongueTargetX: 0,
+        tongueTargetY: 0,
+        blinkTimer: 1 + Math.random() * 2.5,
+        isBlinking: false,
+        tailPhase: Math.random() * Math.PI * 2,
+        breathPhase: Math.random() * Math.PI * 2,
+        happyJump: 0,
+        calciumGlow: 0,
+        scale
+      };
+    }
+
+    const state = {
+      coins: 80,
+      clean: 90,
+      humidity: 55,
+      temp: 29,
+      isDay: true,
+      bowlWater: 0.65,
+      selectedGeckoIndex: 0,
+      shopTab: 'geckos',
+      geckos: [makeGecko('Pipoca', 'leopard', 0, 0.94)],
+      eggs: [],
+      poops: [],
+      looseBugs: [],
+      particles: [],
+      glassDrops: [],
+      itemsOwned: { expansion: false, hammock: false, cactus: false, crystal: false, hat: false },
+      itemsEquipped: { hammock: false, cactus: false, crystal: false, hat: false },
+      drag: {
+        active: false,
+        tool: null,
+        x: 0,
+        y: 0,
+        hasCalcium: false,
+        scoopCount: 0,
+        lastActionTime: 0
+      }
+    };
+
+    function getMaxGeckos() {
+      return state.itemsOwned.expansion ? 16 : 10;
+    }
+
+    function getSelectedGecko() {
+      if (!state.geckos || state.geckos.length === 0) {
+        state.geckos = [makeGecko('Pipoca', 'leopard')];
+      }
+      if (state.selectedGeckoIndex >= state.geckos.length) {
+        state.selectedGeckoIndex = 0;
+      }
+      return state.geckos[state.selectedGeckoIndex];
+    }
+
+    function updateBadgeUI() {
+      const g = getSelectedGecko();
+      const babyTag = g.scale < 0.84 ? ' 👶' : '';
+      document.getElementById('pet-name').textContent = g.name + babyTag;
+      document.getElementById('pet-counter').textContent = `(${state.selectedGeckoIndex + 1}/${state.geckos.length})`;
+    }
+
+    let audioCtx = null;
+    function playTone(freq, type = 'sine', duration = 0.12, vol = 0.08) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('gecko_terrario_v8'));
+        if (saved) {
+          state.coins = saved.coins ?? 80;
+          state.clean = saved.clean ?? 90;
+          state.humidity = saved.humidity ?? 55;
+          state.isDay = saved.isDay ?? true;
+          state.bowlWater = saved.bowlWater ?? 0.65;
+          state.itemsOwned = { ...state.itemsOwned, ...saved.itemsOwned };
+          state.itemsEquipped = { ...state.itemsEquipped, ...saved.itemsEquipped };
+          if (Array.isArray(saved.eggs)) state.eggs = saved.eggs;
+
+          if (Array.isArray(saved.geckos) && saved.geckos.length > 0) {
+            state.geckos = saved.geckos.map(g => ({
+              ...makeGecko(g.name || 'Pipoca', g.morph || 'leopard', g.x || 0, g.scale ?? 0.92),
+              hunger: g.hunger ?? 80,
+              thirst: g.thirst ?? 80,
+              happy: g.happy ?? 85
+            }));
+          }
+        }
+      } catch (e) {}
+      updateBadgeUI();
+      updateLampButton();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem('gecko_terrario_v8', JSON.stringify({
+          coins: state.coins,
+          clean: state.clean,
+          humidity: state.humidity,
+          isDay: state.isDay,
+          bowlWater: state.bowlWater,
+          itemsOwned: state.itemsOwned,
+          itemsEquipped: state.itemsEquipped,
+          eggs: state.eggs,
+          geckos: state.geckos.map(g => ({
+            name: g.name,
+            morph: g.morph,
+            hunger: g.hunger,
+            thirst: g.thirst,
+            happy: g.happy,
+            x: g.x,
+            scale: g.scale
+          }))
+        }));
+      } catch (e) {}
+    }
+
+    let W = 800, H = 500;
+    function resize() {
+      const rect = wrapper.getBoundingClientRect();
+      W = Math.max(300, rect.width || window.innerWidth);
+      H = Math.max(250, rect.height || window.innerHeight - 140);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const groundY = H * 0.78;
+      state.geckos.forEach((g, idx) => {
+        if (!g.x || g.x === 0) {
+          g.x = W * (0.25 + (idx * 0.09) % 0.55);
+          g.targetX = g.x;
+        }
+        g.x = Math.max(W * 0.14, Math.min(W * 0.86, g.x));
+        g.y = groundY;
+      });
+      state.eggs.forEach(egg => {
+        egg.y = groundY + 4;
+      });
+    }
+    window.addEventListener('resize', resize);
+
+    function getLayout() {
+      const groundY = H * 0.78;
+      return {
+        groundY,
+        cave: { x: W * 0.12, y: groundY, r: Math.min(72, W * 0.11) },
+        bowl: { x: W * 0.86, y: groundY + 6, w: 72, h: 22 },
+        calciumDish: { x: W * 0.74, y: groundY + 10, w: 44, h: 15 },
+        trashBin: { x: W - 46, y: 54, r: 24 }
+      };
+    }
+
+    function spawnPoop() {
+      if (state.poops.length >= 6) return;
+      const layout = getLayout();
+      const px = W * (0.22 + Math.random() * 0.48);
+      const py = layout.groundY + 10 + Math.random() * 14;
+      state.poops.push({ x: px, y: py });
+    }
+
+    function addParticles(x, y, emoji, count = 5) {
+      for (let i = 0; i < count; i++) {
+        state.particles.push({
+          x: x + (Math.random() - 0.5) * 30,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 40,
+          vy: -35 - Math.random() * 45,
+          life: 1.0,
+          emoji
+        });
+      }
+    }
+
+    function openBreedModal() {
+      const selFather = document.getElementById('select-father');
+      const selMother = document.getElementById('select-mother');
+      const feedback = document.getElementById('breed-feedback');
+      const btnConfirm = document.getElementById('confirm-breed');
+
+      selFather.innerHTML = '';
+      selMother.innerHTML = '';
+
+      state.geckos.forEach((g, idx) => {
+        const isAdult = g.scale >= 0.84;
+        const statusText = isAdult ? `${MORPHS[g.morph]?.label || g.morph}` : 'Filhote - precisa crescer';
+
+        const optF = document.createElement('option');
+        optF.value = idx;
+        optF.textContent = `${g.name} (${statusText})`;
+        if (!isAdult) optF.disabled = true;
+        selFather.appendChild(optF);
+
+        const optM = document.createElement('option');
+        optM.value = idx;
+        optM.textContent = `${g.name} (${statusText})`;
+        if (!isAdult) optM.disabled = true;
+        selMother.appendChild(optM);
+      });
+
+      const adultIndices = state.geckos
+        .map((g, i) => (g.scale >= 0.84 ? i : -1))
+        .filter(i => i !== -1);
+
+      if (adultIndices.length >= 2) {
+        selFather.value = adultIndices[0];
+        selMother.value = adultIndices[1];
+      }
+
+      const validateSelection = () => {
+        const maxPop = getMaxGeckos();
+        const fIdx = parseInt(selFather.value, 10);
+        const mIdx = parseInt(selMother.value, 10);
+
+        if (state.geckos.length + state.eggs.length >= maxPop) {
+          feedback.textContent = `Terrário cheio (${maxPop}/${maxPop})! Expanda o terrário na loja.`;
+          btnConfirm.disabled = true;
+          return;
+        }
+        if (adultIndices.length < 2) {
+          feedback.textContent = 'Você precisa de pelo menos 2 geckos adultos para reproduzir.';
+          btnConfirm.disabled = true;
+          return;
+        }
+        if (fIdx === mIdx) {
+          feedback.textContent = 'Escolha dois geckos diferentes para serem Pai e Mãe.';
+          btnConfirm.disabled = true;
+          return;
+        }
+        const father = state.geckos[fIdx];
+        const mother = state.geckos[mIdx];
+        feedback.textContent = `💕 ${father.name} + ${mother.name} prontos para gerar um ovinho!`;
+        btnConfirm.disabled = false;
+      };
+
+      selFather.onchange = validateSelection;
+      selMother.onchange = validateSelection;
+      validateSelection();
+
+      document.getElementById('modal-breed').classList.add('open');
+    }
+
+    document.getElementById('btn-breed').addEventListener('click', openBreedModal);
+
+    document.getElementById('confirm-breed').addEventListener('click', () => {
+      const maxPop = getMaxGeckos();
+      if (state.geckos.length + state.eggs.length >= maxPop) return;
+
+      const fIdx = parseInt(document.getElementById('select-father').value, 10);
+      const mIdx = parseInt(document.getElementById('select-mother').value, 10);
+      if (isNaN(fIdx) || isNaN(mIdx) || fIdx === mIdx) return;
+
+      const father = state.geckos[fIdx];
+      const mother = state.geckos[mIdx];
+      if (!father || !mother || father.scale < 0.84 || mother.scale < 0.84) return;
+
+      const meetX = Math.max(W * 0.24, Math.min(W * 0.72, (father.x + mother.x) / 2));
+      father.targetX = meetX - 32;
+      mother.targetX = meetX + 32;
+      father.happyJump = 1.1;
+      mother.happyJump = 1.1;
+
+      let childMorph = Math.random() < 0.5 ? father.morph : mother.morph;
+      if (Math.random() < 0.12) childMorph = 'snow';
+
+      state.eggs.push({
+        x: meetX,
+        y: getLayout().groundY + 4,
+        timer: 45,
+        maxTimer: 45,
+        morph: childMorph,
+        fatherName: father.name,
+        motherName: mother.name,
+        wobble: 1
+      });
+
+      addParticles(meetX, getLayout().groundY - 25, '💕', 8);
+      playTone(620, 'sine', 0.1);
+      setTimeout(() => playTone(780, 'sine', 0.14), 90);
+      saveGame();
+      document.getElementById('modal-breed').classList.remove('open');
+    });
+
+    function hatchEgg(egg) {
+      const baseName = BABY_NAMES[Math.floor(Math.random() * BABY_NAMES.length)];
+      const babyName = `${baseName} Jr.`;
+      const baby = makeGecko(babyName, egg.morph, egg.x, 0.56);
+      baby.y = getLayout().groundY;
+      baby.happyJump = 1.3;
+      state.geckos.push(baby);
+      state.coins += 10;
+
+      addParticles(egg.x, egg.y - 20, '🐣', 7);
+      addParticles(egg.x, egg.y - 30, '✨', 5);
+      playTone(660, 'sine', 0.1);
+      setTimeout(() => playTone(880, 'sine', 0.16), 90);
+      updateBadgeUI();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.drag.active) return;
+      const rect = wrapper.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+
+      for (let i = 0; i < state.eggs.length; i++) {
+        const egg = state.eggs[i];
+        if (Math.hypot(cx - egg.x, cy - egg.y) < 32) {
+          egg.timer = Math.max(0.5, egg.timer - 2);
+          egg.wobble = 1;
+          addParticles(egg.x, egg.y - 12, '❤️', 2);
+          playTone(700, 'sine', 0.06);
+          return;
+        }
+      }
+
+      for (let i = state.geckos.length - 1; i >= 0; i--) {
+        const g = state.geckos[i];
+        if (Math.hypot(cx - g.x, cy - (g.y - 24 * g.scale)) < 62) {
+          state.selectedGeckoIndex = i;
+          g.happyJump = 0.7;
+          updateBadgeUI();
+          playTone(580, 'sine', 0.08);
+          break;
+        }
+      }
+    });
+
+    document.querySelectorAll('.tool-slot').forEach(slot => {
+      slot.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const tool = slot.dataset.tool;
+        const rect = wrapper.getBoundingClientRect();
+        state.drag.active = true;
+        state.drag.tool = tool;
+        state.drag.x = e.clientX - rect.left;
+        state.drag.y = e.clientY - rect.top;
+        state.drag.hasCalcium = false;
+        state.drag.scoopCount = 0;
+        playTone(420, 'triangle', 0.08);
+      });
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.drag.active) return;
+      const rect = wrapper.getBoundingClientRect();
+      state.drag.x = e.clientX - rect.left;
+      state.drag.y = e.clientY - rect.top;
+      handleDragInteraction();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!state.drag.active) return;
+      handleDropInteraction();
+      state.drag.active = false;
+      state.drag.tool = null;
+      state.drag.hasCalcium = false;
+      state.drag.scoopCount = 0;
+    });
+
+    function getGeckoHeadPos(g) {
+      return {
+        x: g.x + g.facing * 56 * g.scale,
+        y: g.y - 34 * g.scale
+      };
+    }
+
+    function handleDragInteraction() {
+      const d = state.drag;
+      const now = performance.now();
+      const layout = getLayout();
+
+      if ((d.tool === 'cricket' || d.tool === 'mealworm') && !d.hasCalcium) {
+        const distCalc = Math.hypot(d.x - layout.calciumDish.x, d.y - layout.calciumDish.y);
+        if (distCalc < 36) {
+          d.hasCalcium = true;
+          addParticles(layout.calciumDish.x, layout.calciumDish.y - 10, '✨', 4);
+          playTone(680, 'sine', 0.1);
+        }
+      }
+
+      for (let i = 0; i < state.geckos.length; i++) {
+        const g = state.geckos[i];
+        const head = getGeckoHeadPos(g);
+        const distHead = Math.hypot(d.x - head.x, d.y - head.y);
+        const distBody = Math.hypot(d.x - g.x, d.y - (g.y - 24 * g.scale));
+
+        if ((d.tool === 'cricket' || d.tool === 'mealworm') && distHead < 56) {
+          state.selectedGeckoIndex = i;
+          updateBadgeUI();
+          feedGecko(g, d.tool, d.hasCalcium);
+          d.active = false;
+          d.tool = null;
+          return;
+        }
+
+        if (d.tool === 'calcium' && distBody < 70 && now - d.lastActionTime > 450) {
+          d.lastActionTime = now;
+          g.calciumGlow = 1;
+          g.happy = Math.min(100, g.happy + 4);
+          state.coins += 2;
+          addParticles(g.x, g.y - 35, '🦴', 3);
+          playTone(600, 'sine', 0.09);
+          return;
+        }
+
+        if (d.tool === 'water' && distHead < 52 && now - d.lastActionTime > 350) {
+          d.lastActionTime = now;
+          g.thirst = Math.min(100, g.thirst + 12);
+          g.tongueOut = 0.22;
+          g.tongueTargetX = d.x;
+          g.tongueTargetY = d.y;
+          addParticles(head.x, head.y, '💧', 3);
+          playTone(580, 'sine', 0.08);
+          return;
+        }
+
+        if (d.tool === 'brush' && distBody < 70 && now - d.lastActionTime > 300) {
+          d.lastActionTime = now;
+          state.selectedGeckoIndex = i;
+          updateBadgeUI();
+          g.happy = Math.min(100, g.happy + 6);
+          g.happyJump = 1;
+          state.coins += 1;
+          addParticles(g.x, g.y - 45, '❤️', 2);
+          playTone(660, 'sine', 0.1);
+          return;
+        }
+      }
+
+      if (d.tool === 'water') {
+        const distBowl = Math.hypot(d.x - layout.bowl.x, d.y - layout.bowl.y);
+        if (distBowl < 50 && now - d.lastActionTime > 250) {
+          d.lastActionTime = now;
+          state.bowlWater = Math.min(1, state.bowlWater + 0.25);
+          state.geckos.forEach(g => g.thirst = Math.min(100, g.thirst + 6));
+          addParticles(layout.bowl.x, layout.bowl.y - 12, '💧', 3);
+          playTone(520, 'sine', 0.08);
+        }
+      }
+
+      if (d.tool === 'mister' && d.y < layout.groundY && now - d.lastActionTime > 220) {
+        d.lastActionTime = now;
+        state.humidity = Math.min(95, state.humidity + 5);
+        state.geckos.forEach(g => g.thirst = Math.min(100, g.thirst + 2));
+        addParticles(d.x, d.y, '💦', 4);
+        for (let i = 0; i < 3; i++) {
+          state.glassDrops.push({
+            x: d.x + (Math.random() - 0.5) * 90,
+            y: d.y + (Math.random() - 0.5) * 70,
+            r: 2 + Math.random() * 3,
+            alpha: 0.75
+          });
+        }
+        playTone(750, 'triangle', 0.06, 0.04);
+      }
+
+      // Pazinha agora recolhe até MAX_SCOOP_CAPACITY (5) cocôs de uma vez!
+      if (d.tool === 'scoop') {
+        if (d.scoopCount < MAX_SCOOP_CAPACITY) {
+          for (let i = state.poops.length - 1; i >= 0; i--) {
+            const p = state.poops[i];
+            if (Math.hypot(d.x - p.x, d.y - p.y) < 42) {
+              state.poops.splice(i, 1);
+              d.scoopCount++;
+              playTone(350 + d.scoopCount * 45, 'triangle', 0.1);
+              if (d.scoopCount >= MAX_SCOOP_CAPACITY) break;
+            }
+          }
+        }
+
+        if (d.scoopCount > 0) {
+          const distBin = Math.hypot(d.x - layout.trashBin.x, d.y - layout.trashBin.y);
+          if (distBin < 48) {
+            const collected = d.scoopCount;
+            d.scoopCount = 0;
+            state.clean = Math.min(100, state.clean + 25 * collected);
+            state.coins += 5 * collected;
+            addParticles(layout.trashBin.x, layout.trashBin.y, '✨', Math.min(10, 3 + collected * 2));
+            playTone(720, 'sine', 0.14);
+          }
+        }
+      }
+    }
+
+    function handleDropInteraction() {
+      const d = state.drag;
+      const layout = getLayout();
+      if ((d.tool === 'cricket' || d.tool === 'mealworm') && d.y > H * 0.25 && d.y < H * 0.92) {
+        state.looseBugs.push({
+          type: d.tool,
+          x: Math.max(W * 0.2, Math.min(W * 0.8, d.x)),
+          y: layout.groundY + 6,
+          vx: (Math.random() > 0.5 ? 1 : -1) * 38,
+          hasCalcium: d.hasCalcium
+        });
+      }
+    }
+
+    function feedGecko(g, type, hasCalcium) {
+      const head = getGeckoHeadPos(g);
+      g.tongueOut = 0.28;
+      g.tongueTargetX = head.x + g.facing * 26 * g.scale;
+      g.tongueTargetY = head.y + 4;
+      g.happyJump = 1;
+
+      const nutrition = type === 'cricket' ? 22 : 16;
+      const bonus = hasCalcium ? 10 : 0;
+      g.hunger = Math.min(100, g.hunger + nutrition + bonus);
+      g.happy = Math.min(100, g.happy + 6 + (hasCalcium ? 5 : 0));
+      if (g.scale < 0.94) {
+        g.scale = Math.min(0.94, g.scale + 0.025);
+        updateBadgeUI();
+      }
+      state.coins += hasCalcium ? 6 : 3;
+      if (hasCalcium) g.calciumGlow = 1;
+
+      addParticles(head.x, head.y - 10, hasCalcium ? '🌟' : '😋', 5);
+      playTone(540, 'sine', 0.08);
+      setTimeout(() => playTone(740, 'sine', 0.12), 70);
+    }
+
+    document.getElementById('btn-prev-gecko').addEventListener('click', () => {
+      state.selectedGeckoIndex = (state.selectedGeckoIndex - 1 + state.geckos.length) % state.geckos.length;
+      updateBadgeUI();
+      playTone(480, 'sine', 0.08);
+    });
+
+    document.getElementById('btn-next-gecko').addEventListener('click', () => {
+      state.selectedGeckoIndex = (state.selectedGeckoIndex + 1) % state.geckos.length;
+      updateBadgeUI();
+      playTone(540, 'sine', 0.08);
+    });
+
+    function updateLampButton() {
+      const btn = document.getElementById('btn-lamp');
+      btn.textContent = state.isDay ? '☀️ Dia' : '🌙 Noite';
+    }
+
+    document.getElementById('btn-lamp').addEventListener('click', () => {
+      state.isDay = !state.isDay;
+      updateLampButton();
+      playTone(state.isDay ? 620 : 340, 'sine', 0.12);
+    });
+
+    function renderShop() {
+      const grid = document.getElementById('shop-items');
+      grid.innerHTML = '';
+      const maxPop = getMaxGeckos();
+
+      if (state.shopTab === 'geckos') {
+        const isFull = state.geckos.length + state.eggs.length >= maxPop;
+        GECKO_CATALOG.forEach(entry => {
+          const canBuy = !isFull && state.coins >= entry.price;
+          const card = document.createElement('div');
+          card.className = 'shop-card';
+          card.innerHTML = `
+            <div class="icon">${entry.icon}</div>
+            <div style="font-weight:700; font-size:0.9rem;">${entry.title}</div>
+            <div style="font-size:0.75rem; color:#9fc4ac;">Terrário: ${state.geckos.length + state.eggs.length}/${maxPop}</div>
+            <button ${!canBuy ? 'disabled' : ''}>
+              ${isFull ? 'Terrário Cheio' : `Adotar • 🪙 ${entry.price}`}
+            </button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            if (state.geckos.length + state.eggs.length >= maxPop || state.coins < entry.price) return;
+            state.coins -= entry.price;
+            const spawnX = W * (0.25 + Math.random() * 0.45);
+            const newGecko = makeGecko(`${entry.defaultName} #${state.geckos.length + 1}`, entry.morph, spawnX, 0.92);
+            newGecko.y = getLayout().groundY;
+            newGecko.happyJump = 1.2;
+            state.geckos.push(newGecko);
+            state.selectedGeckoIndex = state.geckos.length - 1;
+            updateBadgeUI();
+            addParticles(newGecko.x, newGecko.y - 40, '🎉', 8);
+            playTone(600, 'sine', 0.1);
+            setTimeout(() => playTone(800, 'sine', 0.15), 90);
+            saveGame();
+            renderShop();
+          });
+          grid.appendChild(card);
+        });
+      } else {
+        SHOP_CATALOG.forEach(item => {
+          const owned = state.itemsOwned[item.id];
+          const equipped = state.itemsEquipped[item.id];
+          const card = document.createElement('div');
+          card.className = 'shop-card';
+
+          let btnLabel = `🪙 ${item.price}`;
+          if (owned) {
+            btnLabel = item.isUpgrade ? 'Expandido ✓' : (equipped ? 'Equipado ✓' : 'Equipar');
+          }
+
+          card.innerHTML = `
+            <div class="icon">${item.icon}</div>
+            <div style="font-weight:700; font-size:0.9rem;">${item.name}</div>
+            <button class="${equipped || (owned && item.isUpgrade) ? 'equipped' : ''}" ${owned && item.isUpgrade ? 'disabled' : ''}>
+              ${btnLabel}
+            </button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            if (!owned) {
+              if (state.coins >= item.price) {
+                state.coins -= item.price;
+                state.itemsOwned[item.id] = true;
+                if (!item.isUpgrade) state.itemsEquipped[item.id] = true;
+                playTone(760, 'sine', 0.15);
+              } else {
+                playTone(220, 'sawtooth', 0.15);
+              }
+            } else if (!item.isUpgrade) {
+              state.itemsEquipped[item.id] = !state.itemsEquipped[item.id];
+              playTone(520, 'sine', 0.1);
+            }
+            saveGame();
+            renderShop();
+          });
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    document.querySelectorAll('.shop-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.shopTab = tab.dataset.tab;
+        document.querySelectorAll('.shop-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        renderShop();
+      });
+    });
+
+    document.getElementById('btn-shop').addEventListener('click', () => {
+      renderShop();
+      document.getElementById('modal-shop').classList.add('open');
+    });
+
+    document.getElementById('open-profile').addEventListener('click', () => {
+      const g = getSelectedGecko();
+      document.getElementById('input-name').value = g.name;
+      document.querySelectorAll('.morph-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.morph === g.morph);
+      });
+      document.getElementById('modal-profile').classList.add('open');
+    });
+
+    document.querySelectorAll('.morph-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = getSelectedGecko();
+        g.morph = btn.dataset.morph;
+        document.querySelectorAll('.morph-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.getElementById('save-profile').addEventListener('click', () => {
+      const g = getSelectedGecko();
+      const val = document.getElementById('input-name').value.trim();
+      if (val) g.name = val;
+      updateBadgeUI();
+      document.getElementById('modal-profile').classList.remove('open');
+      saveGame();
+    });
+
+    document.querySelectorAll('.close-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.close).classList.remove('open');
+      });
+    });
+
+    let lastTime = performance.now();
+    let saveTimer = 0;
+    let poopTimer = 16;
+
+    function update(dt) {
+      state.humidity = Math.max(30, state.humidity - dt * 0.3);
+      const targetTemp = state.isDay ? 30 : 23;
+      state.temp += (targetTemp - state.temp) * dt * 0.5;
+
+      if (state.poops.length > 0) {
+        state.clean = Math.max(0, state.clean - dt * 0.4 * state.poops.length);
+      }
+
+      // Eles só fazem cocô durante o DIA (à noite ficam dormindo)
+      if (state.isDay) {
+        poopTimer -= dt;
+        if (poopTimer <= 0) {
+          poopTimer = Math.max(14, 28 - state.geckos.length);
+          if (state.geckos.some(g => g.hunger > 40)) spawnPoop();
+        }
+      }
+
+      for (let i = state.eggs.length - 1; i >= 0; i--) {
+        const egg = state.eggs[i];
+        const warmthBonus = state.temp >= 27 ? 1.15 : 0.85;
+        egg.timer -= dt * warmthBonus;
+        if (egg.wobble > 0) egg.wobble = Math.max(0, egg.wobble - dt * 3);
+        if (egg.timer < 6 && Math.random() < dt * 2) egg.wobble = 0.8;
+
+        if (egg.timer <= 0) {
+          state.eggs.splice(i, 1);
+          hatchEgg(egg);
+        }
+      }
+
+      state.geckos.forEach(g => {
+        g.hunger = Math.max(0, g.hunger - dt * 0.36);
+        g.thirst = Math.max(0, g.thirst - dt * 0.44);
+        g.happy = Math.max(0, g.happy - dt * 0.26);
+
+        if (g.scale < 0.92) {
+          g.scale = Math.min(0.92, g.scale + dt * 0.003);
+        }
+
+        if (g.thirst < 50 && state.bowlWater > 0.1) {
+          state.bowlWater = Math.max(0, state.bowlWater - dt * 0.03);
+          g.thirst = Math.min(100, g.thirst + dt * 5);
+        }
+
+        g.tailPhase += dt * (g.happy > 60 ? 4.2 : 2.0);
+        g.breathPhase += dt * 3.0;
+        if (g.happyJump > 0) g.happyJump = Math.max(0, g.happyJump - dt * 2.8);
+        if (g.tongueOut > 0) g.tongueOut = Math.max(0, g.tongueOut - dt);
+        if (g.calciumGlow > 0) g.calciumGlow = Math.max(0, g.calciumGlow - dt * 0.6);
+
+        g.blinkTimer -= dt;
+        if (g.blinkTimer <= 0) {
+          g.isBlinking = !g.isBlinking;
+          g.blinkTimer = g.isBlinking ? 0.14 : 2.5 + Math.random() * 2.5;
+        }
+
+        if (state.drag.active && (state.drag.tool === 'cricket' || state.drag.tool === 'mealworm')) {
+          g.facing = state.drag.x >= g.x ? 1 : -1;
+          g.mouthOpen += (1 - g.mouthOpen) * dt * 10;
+        } else if (state.looseBugs.length > 0) {
+          const bug = state.looseBugs[0];
+          const hungriest = state.geckos.reduce((a, b) => a.hunger < b.hunger ? a : b);
+          if (g === hungriest) {
+            g.facing = bug.x >= g.x ? 1 : -1;
+            const dist = Math.abs(bug.x - g.x);
+            if (dist > 64 * g.scale) {
+              g.x += g.facing * 90 * dt;
+            } else {
+              state.looseBugs.shift();
+              feedGecko(g, bug.type, bug.hasCalcium);
+            }
+            g.mouthOpen += (0.8 - g.mouthOpen) * dt * 8;
+          } else {
+            g.mouthOpen += (0 - g.mouthOpen) * dt * 8;
+          }
+        } else {
+          g.mouthOpen += (0 - g.mouthOpen) * dt * 8;
+          if (state.isDay) {
+            g.wanderTimer -= dt;
+            if (g.wanderTimer <= 0) {
+              g.wanderTimer = 2.5 + Math.random() * 4;
+              g.targetX = W * (0.16 + Math.random() * 0.66);
+            }
+            const dx = g.targetX - g.x;
+            if (Math.abs(dx) > 6) {
+              g.facing = dx > 0 ? 1 : -1;
+              g.x += g.facing * (g.scale < 0.84 ? 34 : 24) * dt;
+            }
+          }
+        }
+      });
+
+      state.looseBugs.forEach(bug => {
+        bug.x += bug.vx * dt;
+        if (bug.x < W * 0.18 || bug.x > W * 0.82) bug.vx *= -1;
+      });
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 1.1;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.glassDrops.length - 1; i >= 0; i--) {
+        const drop = state.glassDrops[i];
+        drop.y += 12 * dt;
+        drop.alpha -= dt * 0.08;
+        if (drop.alpha <= 0) state.glassDrops.splice(i, 1);
+      }
+
+      updateHUD();
+
+      saveTimer += dt;
+      if (saveTimer > 5) {
+        saveTimer = 0;
+        saveGame();
+      }
+    }
+
+    function updateHUD() {
+      const g = getSelectedGecko();
+      const setBar = (id, val) => {
+        const el = document.getElementById(id);
+        el.style.width = `${Math.round(val)}%`;
+        el.style.backgroundColor = val > 55 ? '#52d681' : val > 25 ? '#ffd166' : '#ef476f';
+      };
+      setBar('bar-hunger', g.hunger);
+      setBar('bar-thirst', g.thirst);
+      setBar('bar-happy', g.happy);
+      setBar('bar-clean', state.clean);
+      document.getElementById('coins-val').textContent = state.coins;
+    }
+
+    function draw() {
+      const layout = getLayout();
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (state.isDay) {
+        bgGrad.addColorStop(0, '#3a5743');
+        bgGrad.addColorStop(0.75, '#263b2d');
+        bgGrad.addColorStop(1, '#1b2920');
+      } else {
+        bgGrad.addColorStop(0, '#121b26');
+        bgGrad.addColorStop(0.75, '#0e161f');
+        bgGrad.addColorStop(1, '#0a1017');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (state.isDay) {
+        const lightGrad = ctx.createRadialGradient(W * 0.5, 0, 10, W * 0.5, H * 0.35, H * 0.75);
+        lightGrad.addColorStop(0, 'rgba(255, 232, 160, 0.25)');
+        lightGrad.addColorStop(1, 'rgba(255, 232, 160, 0)');
+        ctx.fillStyle = lightGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      ctx.fillStyle = 'rgba(15, 24, 18, 0.72)';
+      ctx.fillRect(16, 46, 178, 32);
+      ctx.fillStyle = '#e2efe6';
+      ctx.font = '600 13px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`🌡️ ${Math.round(state.temp)}°C  💧 ${Math.round(state.humidity)}%  🦎 ${state.geckos.length}/${getMaxGeckos()}`, 24, 67);
+
+      if (state.drag.active && state.drag.tool === 'scoop') {
+        const bin = layout.trashBin;
+        ctx.fillStyle = state.drag.scoopCount > 0 ? '#ef476f' : 'rgba(255,255,255,0.2)';
+        ctx.beginPath();
+        ctx.arc(bin.x, bin.y, bin.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🗑️', bin.x, bin.y);
+      }
+
+      if (state.itemsEquipped.hammock) {
+        ctx.strokeStyle = '#6ab04c';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.22, H * 0.24);
+        ctx.quadraticCurveTo(W * 0.45, H * 0.38, W * 0.68, H * 0.22);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(106, 176, 76, 0.35)';
+        ctx.fill();
+      }
+
+      if (state.itemsEquipped.cactus) {
+        ctx.font = '46px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌵', W * 0.92, layout.groundY - 12);
+      }
+
+      if (state.itemsEquipped.crystal) {
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💎', W * 0.26, layout.groundY - 4);
+      }
+
+      const subGrad = ctx.createLinearGradient(0, layout.groundY - 10, 0, H);
+      subGrad.addColorStop(0, '#7a5230');
+      subGrad.addColorStop(0.25, '#5c3c21');
+      subGrad.addColorStop(1, '#3b2513');
+      ctx.fillStyle = subGrad;
+      ctx.fillRect(0, layout.groundY - 6, W, H - layout.groundY + 6);
+
+      ctx.fillStyle = 'rgba(255, 225, 190, 0.12)';
+      for (let i = 0; i < 18; i++) {
+        const sx = ((i * 97) % (W - 20)) + 10;
+        const sy = layout.groundY + 14 + ((i * 31) % 36);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 6, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const cave = layout.cave;
+      ctx.fillStyle = '#5e6468';
+      ctx.beginPath();
+      ctx.arc(cave.x, cave.y + 4, cave.r, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#25292b';
+      ctx.beginPath();
+      ctx.arc(cave.x + 8, cave.y + 4, cave.r * 0.56, Math.PI, 0);
+      ctx.fill();
+
+      const cd = layout.calciumDish;
+      ctx.fillStyle = '#e5ece8';
+      ctx.beginPath();
+      ctx.ellipse(cd.x, cd.y, cd.w / 2, cd.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cd.x, cd.y - 2, cd.w * 0.36, cd.h * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bowl = layout.bowl;
+      ctx.fillStyle = '#4a6b82';
+      ctx.beginPath();
+      ctx.ellipse(bowl.x, bowl.y, bowl.w / 2, bowl.h / 2, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#2f4859';
+      ctx.beginPath();
+      ctx.ellipse(bowl.x, bowl.y, bowl.w / 2, bowl.h * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (state.bowlWater > 0.05) {
+        ctx.fillStyle = '#4cc9f0';
+        ctx.beginPath();
+        ctx.ellipse(bowl.x, bowl.y, (bowl.w * 0.42) * state.bowlWater, (bowl.h * 0.26) * state.bowlWater, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      state.eggs.forEach(egg => {
+        ctx.save();
+        const rot = Math.sin(egg.wobble * 18) * 0.22;
+        ctx.translate(egg.x, egg.y);
+        ctx.rotate(rot);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 13, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fffdf7';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 10, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e0d6c3';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (egg.timer < 8) {
+          ctx.strokeStyle = '#6b5b45';
+          ctx.beginPath();
+          ctx.moveTo(-4, -5);
+          ctx.lineTo(0, -2);
+          ctx.lineTo(4, -6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      state.poops.forEach(p => {
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💩', p.x, p.y);
+      });
+
+      state.looseBugs.forEach(bug => {
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bug.type === 'cricket' ? '🦗' : '🐛', bug.x, bug.y);
+      });
+
+      state.geckos.forEach((g, idx) => {
+        drawGecko(g, idx === state.selectedGeckoIndex);
+      });
+
+      state.glassDrops.forEach(drop => {
+        ctx.fillStyle = `rgba(180, 235, 255, ${drop.alpha})`;
+        ctx.beginPath();
+        ctx.arc(drop.x, drop.y, drop.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      state.particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.emoji, p.x, p.y);
+        ctx.globalAlpha = 1;
+      });
+
+      if (state.drag.active && state.drag.tool) {
+        drawDraggedTool();
+      }
+    }
+
+    function drawGecko(g, isSelected) {
+      const palette = MORPHS[g.morph] || MORPHS.leopard;
+      const jumpOffset = Math.sin(g.happyJump * Math.PI) * 16;
+      const breath = Math.sin(g.breathPhase) * 2;
+
+      ctx.save();
+      ctx.translate(g.x, g.y - jumpOffset);
+
+      if (isSelected && state.geckos.length > 1) {
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '700 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`▼ ${g.name}`, 0, -64 * g.scale);
+      }
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, jumpOffset + 6, 74 * g.scale, 13 * g.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (g.calciumGlow > 0) {
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 18 * g.calciumGlow;
+      }
+
+      ctx.scale(g.facing * g.scale, g.scale);
+
+      const tailWag = Math.sin(g.tailPhase) * 10;
+      ctx.fillStyle = palette.tail;
+      ctx.beginPath();
+      ctx.moveTo(-42, -16);
+      ctx.quadraticCurveTo(-82, -26 + tailWag, -108, -12 + tailWag * 1.4);
+      ctx.quadraticCurveTo(-84, 2 + tailWag * 0.8, -42, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = palette.spots;
+      ctx.beginPath();
+      ctx.arc(-70, -14 + tailWag * 0.7, 4.5, 0, Math.PI * 2);
+      ctx.arc(-88, -12 + tailWag * 1.1, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = palette.body;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-28, -10);
+      ctx.lineTo(-38, 4);
+      ctx.lineTo(-28, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = palette.body;
+      ctx.beginPath();
+      ctx.ellipse(0, -18 - breath * 0.4, 48, 21 + breath, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = palette.belly;
+      ctx.beginPath();
+      ctx.ellipse(2, -7, 40, 9, 0, 0, Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = palette.spots;
+      const spots = [
+        [-22, -26, 4.2], [-8, -30, 5], [8, -28, 4.5],
+        [-14, -18, 3.8], [4, -19, 4], [20, -22, 3.8]
+      ];
+      spots.forEach(([sx, sy, sr]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy - breath * 0.4, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = palette.body;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(26, -10);
+      ctx.lineTo(34, 5);
+      ctx.lineTo(44, 6);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(46, -28);
+
+      if (g.mouthOpen > 0.08) {
+        ctx.fillStyle = '#e86f7c';
+        ctx.beginPath();
+        ctx.ellipse(14, 5, 16, 8 * g.mouthOpen, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = palette.body;
+      ctx.beginPath();
+      ctx.ellipse(8, -2, 26, 19, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#5c3c21';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(14, 2, 13, 0.15, Math.PI * 0.65);
+      ctx.stroke();
+
+      const eyeX = 12;
+      const eyeY = -7;
+      if (!state.isDay || g.isBlinking) {
+        ctx.strokeStyle = '#3d2b1f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(eyeX, eyeY, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.arc(eyeX, eyeY, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        let lookX = 1.5, lookY = 0;
+        if (state.drag.active) {
+          const dx = (state.drag.x - (g.x + g.facing * 58 * g.scale)) * g.facing;
+          const dy = state.drag.y - (g.y - 35 * g.scale);
+          const ang = Math.atan2(dy, dx);
+          lookX = Math.cos(ang) * 2.5;
+          lookY = Math.sin(ang) * 2.5;
+        }
+
+        ctx.fillStyle = '#1b1b1b';
+        ctx.beginPath();
+        ctx.ellipse(eyeX + lookX, eyeY + lookY, 3.2, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(eyeX + lookX - 1.2, eyeY + lookY - 2.2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isSelected && state.itemsEquipped.hat) {
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎩', 4, -22);
+      }
+
+      ctx.restore();
+      ctx.restore();
+
+      if (g.tongueOut > 0) {
+        const head = getGeckoHeadPos(g);
+        ctx.strokeStyle = '#ff6b8b';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(head.x, head.y + 4);
+        ctx.lineTo(g.tongueTargetX, g.tongueTargetY);
+        ctx.stroke();
+      }
+
+      if (!state.isDay) {
+        ctx.fillStyle = '#a8dadc';
+        ctx.font = '700 15px sans-serif';
+        ctx.fillText('zZz', g.x + g.facing * 68 * g.scale, g.y - 58 * g.scale + Math.sin(g.breathPhase) * 4);
+      }
+    }
+
+    function drawDraggedTool() {
+      const d = state.drag;
+      const icons = {
+        cricket: '🦗',
+        mealworm: '🐛',
+        calcium: '🦴',
+        water: '💧',
+        mister: '💦',
+        brush: '🪥',
+        scoop: '🧹'
+      };
+
+      ctx.save();
+      ctx.translate(d.x, d.y);
+
+      if (d.hasCalcium) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.font = '34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[d.tool] || '✋', 0, 0);
+
+      // Mostra até 5 cocôs empilhados + contador numérico na pazinha
+      if (d.tool === 'scoop' && d.scoopCount > 0) {
+        ctx.font = '18px sans-serif';
+        for (let i = 0; i < d.scoopCount; i++) {
+          ctx.fillText('💩', 10 + (i % 2) * 8, -10 - Math.floor(i / 2) * 8);
+        }
+        ctx.fillStyle = '#ffd166';
+        ctx.font = '700 12px sans-serif';
+        ctx.fillText(`${d.scoopCount}/${MAX_SCOOP_CAPACITY}`, 0, 22);
+      }
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      try {
+        update(dt);
+        draw();
+      } catch (err) {
+        console.error(err);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    loadGame();
+    resize();
+    spawnPoop();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
